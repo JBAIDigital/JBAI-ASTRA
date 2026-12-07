@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>JBAI Astra | Personal Voice, Memory &amp; Task AI Assistant</title>
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #050505;
+      --surface: #120f08;
+      --surface-2: #1c170c;
+      --gold: #d4af37;
+      --gold-light: #f6dc7a;
+      --gold-pale: #fff3c4;
+      --text: #f5efe0;
+      --muted: #cfc4a8;
+      --border: rgba(212, 175, 55, 0.36);
+      --radius: 20px;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 50% 10%, #1a1408 0%, #050505 70%);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+    h1, h2, h3 { font-family: 'Montserrat', system-ui, sans-serif; margin-top: 0; color: var(--gold-pale); }
+    .container { max-width: 1120px; margin: 0 auto; padding: 1rem; }
+
+    .topbar {
+      background: rgba(5, 5, 5, 0.92); border-bottom: 1px solid var(--border);
+      padding: 0.75rem 1rem; position: sticky; top: 0; z-index: 40; backdrop-filter: blur(10px);
+    }
+    .topbar-inner {
+      max-width: 1120px; margin: 0 auto;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem;
+    }
+    .nav-tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+    .tab-btn {
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+      padding: 0.45rem 0.9rem; border-radius: 999px; font-size: 0.82rem; font-weight: 600;
+      cursor: pointer; font-family: inherit;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--gold), var(--gold-light));
+      color: #050505; border-color: transparent;
+    }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .grid-2 { display: grid; gap: 1.2rem; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1.3rem;
+    }
+
+    /* 3D AI Core Orb */
+    .orb-wrap {
+      width: 150px; height: 150px; margin: 0.5rem auto 1rem; position: relative;
+      display: grid; place-items: center; perspective: 600px;
+    }
+    .orb-ring {
+      position: absolute; inset: 0; border-radius: 50%;
+      border: 2px solid rgba(212, 175, 55, 0.55);
+      animation: spinRing 6s linear infinite;
+    }
+    .orb-ring.r2 {
+      inset: 12px; border-style: dashed; border-color: var(--gold-light);
+      animation: spinRingRev 9s linear infinite;
+    }
+    .orb-core {
+      width: 82px; height: 82px; border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, var(--gold-pale), var(--gold), #5e470c);
+      box-shadow: 0 0 36px rgba(212, 175, 55, 0.55);
+      display: grid; place-items: center; color: #050505; font-weight: 800; font-family: 'Montserrat', sans-serif;
+      cursor: pointer; transition: transform 0.2s ease;
+    }
+    .orb-core.listening { animation: pulseOrb 1s ease-in-out infinite; }
+    @keyframes spinRing { 0% { transform: rotateX(60deg) rotateZ(0deg); } 100% { transform: rotateX(60deg) rotateZ(360deg); } }
+    @keyframes spinRingRev { 0% { transform: rotateY(60deg) rotateZ(0deg); } 100% { transform: rotateY(60deg) rotateZ(-360deg); } }
+    @keyframes pulseOrb { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+
+    .chat-box {
+      height: 310px; overflow-y: auto; background: #080704;
+      border: 1px solid var(--border); border-radius: 14px; padding: 0.9rem;
+      display: flex; flex-direction: column; gap: 0.65rem; margin-bottom: 0.85rem;
+    }
+    .msg {
+      max-width: 85%; padding: 0.65rem 0.9rem; border-radius: 14px; font-size: 0.88rem;
+    }
+    .msg-user { align-self: flex-end; background: linear-gradient(135deg, var(--gold), var(--gold-light)); color: #050505; font-weight: 600; }
+    .msg-ai { align-self: flex-start; background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
+
+    .field { margin-bottom: 0.8rem; }
+    .field label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted); margin-bottom: 0.25rem; }
+    input, textarea, select {
+      width: 100%; background: #080704; border: 1px solid var(--border); color: var(--text);
+      padding: 0.62rem 0.85rem; border-radius: 10px; font-family: inherit; font-size: 0.88rem;
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+      padding: 0.68rem 1.2rem; border-radius: 999px; font-weight: 700; font-size: 0.84rem;
+      border: 1px solid transparent; cursor: pointer; font-family: inherit;
+    }
+    .btn-gold { background: linear-gradient(135deg, var(--gold), var(--gold-light)); color: #050505; }
+    .btn-outline { background: transparent; border-color: var(--gold); color: var(--gold-pale); }
+
+    .task-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 0.6rem;
+      padding: 0.65rem 0.8rem; background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 12px; margin-bottom: 0.55rem;
+    }
+    .pill {
+      display: inline-block; padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700;
+      background: rgba(212, 175, 55, 0.16); color: var(--gold-light); border: 1px solid var(--border);
+    }
+
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 100; background: rgba(0, 0, 0, 0.75);
+      display: none; place-items: center; padding: 1rem;
+    }
+    .modal-bg.open { display: grid; }
+    .modal-box {
+      max-width: 380px; width: 100%; background: var(--surface); border: 1px solid var(--gold);
+      border-radius: 18px; padding: 1.25rem;
+    }
+    .toast {
+      position: fixed; bottom: 18px; right: 18px; z-index: 90;
+      background: var(--surface-2); border: 1px solid var(--gold); color: var(--gold-pale);
+      padding: 0.6rem 1.05rem; border-radius: 999px; font-size: 0.84rem; display: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <strong style="color:var(--gold-pale);font-family:'Montserrat',sans-serif;">JBAI ASTRA</strong>
+        <span style="display:block;font-size:0.72rem;color:var(--gold);">Personal AI Voice, Memory &amp; Task Assistant</span>
+      </div>
+      <div class="nav-tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-view="voice">1. Voice &amp; Chat</button>
+        <button type="button" class="tab-btn" data-view="tasks">2. Tasks (<span id="taskCount">0</span>)</button>
+        <button type="button" class="tab-btn" data-view="memory">3. Memory</button>
+        <button type="button" class="tab-btn" data-view="briefs">4. Daily Briefs</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- VIEW 1: VOICE & CHAT -->
+    <section id="view-voice" class="view active">
+      <div class="grid-2" style="align-items:start;">
+        <div class="card" style="text-align:center;">
+          <div class="orb-wrap">
+            <div class="orb-ring"></div>
+            <div class="orb-ring r2"></div>
+            <button type="button" class="orb-core" id="micBtn" aria-label="Tap to Speak">ASTRA</button>
+          </div>
+          <h2 style="font-size:1.25rem;margin-bottom:0.25rem;">Tap Orb or Type to Talk</h2>
+          <p id="voiceStatus" style="color:var(--muted);font-size:0.84rem;margin-bottom:0.8rem;">Ready — Browser Voice &amp; Speech Synthesis Active</p>
+          <div style="display:flex;gap:0.5rem;justify-content:center;flex-wrap:wrap;">
+            <button type="button" class="btn btn-gold" id="talkBtn">Start Voice Mic</button>
+            <button type="button" class="btn btn-outline" id="muteBtn">Voice: ON</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="chat-box" id="chatBox"></div>
+          <form id="chatForm" style="display:flex;gap:0.5rem;">
+            <input id="chatInput" placeholder="Ask Astra (e.g. 'Add task: Call client' or 'Show my profile')..." required>
+            <button type="submit" class="btn btn-gold">Send</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: TASKS -->
+    <section id="view-tasks" class="view">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Add Task / Reminder</h3>
+          <form id="taskForm">
+            <div class="field"><label for="taskTitle">Task</label><input id="taskTitle" required placeholder="e.g. Deploy JBAI Digital site on Netlify"></div>
+            <div class="field"><label for="taskDue">Due Time / Date</label><input id="taskDue" placeholder="e.g. Today 9:00 PM"></div>
+            <button type="submit" class="btn btn-gold">Add Task</button>
+          </form>
+        </div>
+        <div class="card">
+          <h3>Active Tasks</h3>
+          <div id="taskList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: MEMORY -->
+    <section id="view-memory" class="view">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:1rem;">
+          <div>
+            <h3 style="margin-bottom:0.2rem;">Personal Memory (Browser LocalStorage)</h3>
+            <p style="margin:0;color:var(--muted);font-size:0.84rem;">Astra remembers your name, agency, and niche privately in your browser.</p>
+          </div>
+          <button type="button" class="btn btn-outline" id="memToggleBtn">Memory: ON</button>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label for="memName">Your Name / Role</label><input id="memName" value="CEO, JBAI Digital"></div>
+          <div class="field"><label for="memNiche">Primary Focus / Niche</label><input id="memNiche" value="AI Websites, SEO, Posters &amp; Dance Academy"></div>
+          <div class="field"><label for="memPhone">Business WhatsApp</label><input id="memPhone" value="+91 8287876038"></div>
+          <div class="field"><label for="memCity">Location</label><input id="memCity" value="Sector 67, Gurugram"></div>
+        </div>
+        <button type="button" class="btn btn-gold" id="saveMemBtn">Save Memory</button>
+      </div>
+    </section>
+
+    <!-- VIEW 4: DAILY BRIEFS & INTEGRATIONS -->
+    <section id="view-briefs" class="view">
+      <div class="grid-2">
+        <div class="card">
+          <span class="pill">Agency Brief</span>
+          <h3 style="margin-top:0.6rem;">Today's Action Snapshot</h3>
+          <p style="color:var(--muted);font-size:0.88rem;">Summarize pending tasks and memory context in one tap.</p>
+          <button type="button" class="btn btn-gold" id="runBriefBtn">Generate Voice Brief</button>
+          <p id="briefOut" style="margin-top:0.9rem;color:var(--gold-pale);font-size:0.9rem;"></p>
+        </div>
+        <div class="card">
+          <span class="pill">Production Connectors</span>
+          <h3 style="margin-top:0.6rem;">Backend API Readiness</h3>
+          <p style="color:var(--muted);font-size:0.88rem;">
+            In the included <strong>jbai-astra-fullstack.zip</strong> backend, add your <code>GEMINI_API_KEY</code>, <code>ELEVENLABS_API_KEY</code>, and Google Calendar/YouTube OAuth keys in <code>.env</code> on Vercel or Render.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-bg" id="delModal" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3>Confirm Delete</h3>
+      <p style="color:var(--muted);font-size:0.86rem;">Remove this task?</p>
+      <div style="display:flex;justify-content:flex-end;gap:0.6rem;">
+        <button type="button" class="btn btn-outline" id="delCancel">Cancel</button>
+        <button type="button" class="btn btn-gold" id="delConfirm">Delete</button>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+      const STORE = 'jbai_astra_v1';
+      function esc(s) {
+        return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+      function clean(s, max) {
+        return String(s == null ? '' : s).slice(0, max || 200).replace(/\{\{|\}\}|\$\{|<script/gi, '').trim();
+      }
+      const toast = document.getElementById('toast');
+      let tt = null;
+      function showToast(m) {
+        toast.textContent = m; toast.style.display = 'block';
+        clearTimeout(tt); tt = setTimeout(() => { toast.style.display = 'none'; }, 2400);
+      }
+
+      let state = {
+        memoryOn: true,
+        voiceOn: true,
+        memory: { name: 'CEO, JBAI Digital', niche: 'AI Websites, SEO & Dance Academy', phone: '+91 8287876038', city: 'Sector 67, Gurugram' },
+        tasks: [
+          { id: 1, title: 'Submit JBAI Digital sitemap to Google Search Console', due: 'Today' },
+          { id: 2, title: 'Share Rs 199 Starter Offer on WhatsApp', due: 'Today 6:00 PM' }
+        ],
+        chat: [
+          { role: 'ai', text: 'Hello CEO! I am JBAI Astra. Tap the orb or type a command like "Add task: ..." or "Give my brief".' }
+        ]
+      };
+      try {
+        const raw = localStorage.getItem(STORE);
+        if (raw) state = JSON.parse(raw);
+      } catch (e) {}
+      function save() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {} }
+
+      // Tabs
+      document.querySelectorAll('.tab-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach((x) => x.classList.remove('active'));
+          document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
+          b.classList.add('active');
+          document.getElementById('view-' + b.dataset.view).classList.add('active');
+        });
+      });
+
+      // Voice Synthesis
+      function speak(text) {
+        if (!state.voiceOn || !('speechSynthesis' in window)) return;
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'en-IN';
+          u.rate = 1.02;
+          window.speechSynthesis.speak(u);
+        } catch (e) {}
+      }
+      const muteBtn = document.getElementById('muteBtn');
+      function syncMute() { muteBtn.textContent = 'Voice: ' + (state.voiceOn ? 'ON' : 'OFF'); }
+      syncMute();
+      muteBtn.addEventListener('click', () => { state.voiceOn = !state.voiceOn; save(); syncMute(); });
+
+      // Chat Rendering & Local Brain
+      const chatBox = document.getElementById('chatBox');
+      function renderChat() {
+        chatBox.innerHTML = state.chat.slice(-20).map((m) => `<div class="msg ${m.role === 'user' ? 'msg-user' : 'msg-ai'}">${esc(m.text)}</div>`).join('');
+        chatBox.scrollTop = chatBox.scrollHeight;
+      }
+      renderChat();
+
+      function handleQuery(q) {
+        const text = clean(q, 240);
+        if (!text) return;
+        state.chat.push({ role: 'user', text });
+        const low = text.toLowerCase();
+        let reply = '';
+
+        if (low.startsWith('add task:') || low.startsWith('remind me')) {
+          const title = text.replace(/^(add task:|remind me to|remind me)/i, '').trim() || 'Follow up with client';
+          state.tasks.unshift({ id: Date.now(), title, due: 'Today' });
+          renderTasks();
+          reply = 'Done! Added task: "' + title + '".';
+        } else if (low.includes('brief') || low.includes('plan')) {
+          reply = `You have ${state.tasks.length} active tasks. Top priority: ${state.tasks[0] ? state.tasks[0].title : 'No pending tasks'}.`;
+        } else if (low.includes('who am i') || low.includes('profile') || low.includes('memory')) {
+          reply = state.memoryOn
+            ? `You are ${state.memory.name} in ${state.memory.city}, focused on ${state.memory.niche}.`
+            : 'Memory is currently turned OFF.';
+        } else {
+          reply = `Got it! (${state.memoryOn ? state.memory.name + ' context active' : 'Memory OFF'}). Once connected to your Gemini API backend, I will answer with live AI intelligence.`;
+        }
+
+        state.chat.push({ role: 'ai', text: reply });
+        save();
+        renderChat();
+        speak(reply);
+      }
+
+      document.getElementById('chatForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('chatInput');
+        handleQuery(inp.value);
+        inp.value = '';
+      });
+
+      // Speech Recognition (Browser Mic)
+      const micBtn = document.getElementById('micBtn');
+      const talkBtn = document.getElementById('talkBtn');
+      const vStatus = document.getElementById('voiceStatus');
+      function startListening() {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+          vStatus.textContent = 'Voice mic not supported in this browser — type below instead.';
+          showToast('Type your message in the chat box.');
+          return;
+        }
+        const rec = new SR();
+        rec.lang = 'en-IN';
+        micBtn.classList.add('listening');
+        vStatus.textContent = 'Listening... Speak now!';
+        rec.onresult = (ev) => {
+          const spoken = ev.results[0][0].transcript;
+          handleQuery(spoken);
+        };
+        rec.onerror = () => { vStatus.textContent = 'Mic permission needed or unavailable.'; };
+        rec.onend = () => { micBtn.classList.remove('listening'); vStatus.textContent = 'Ready'; };
+        rec.start();
+      }
+      micBtn.addEventListener('click', startListening);
+      talkBtn.addEventListener('click', startListening);
+
+      // Tasks + Confirm Delete
+      const delModal = document.getElementById('delModal');
+      let delId = null;
+      function renderTasks() {
+        document.getElementById('taskCount').textContent = state.tasks.length;
+        const list = document.getElementById('taskList');
+        list.innerHTML = state.tasks.length ? state.tasks.map((t) => `
+          <div class="task-row">
+            <div><strong>${esc(t.title)}</strong><div style="font-size:0.76rem;color:var(--muted);">${esc(t.due)}</div></div>
+            <button type="button" class="btn btn-outline" style="padding:0.3rem 0.7rem;font-size:0.74rem;" data-del-t="${t.id}">Done</button>
+          </div>
+        `).join('') : '<p style="color:var(--muted);">No tasks pending.</p>';
+        list.querySelectorAll('[data-del-t]').forEach((b) => {
+          b.addEventListener('click', () => { delId = Number(b.dataset.delT); delModal.classList.add('open'); });
+        });
+      }
+      renderTasks();
+      document.getElementById('delCancel').addEventListener('click', () => { delId = null; delModal.classList.remove('open'); });
+      document.getElementById('delConfirm').addEventListener('click', () => {
+        if (delId !== null) { state.tasks = state.tasks.filter((x) => x.id !== delId); save(); renderTasks(); showToast('Task completed!'); }
+        delId = null; delModal.classList.remove('open');
+      });
+      document.getElementById('taskForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.tasks.unshift({
+          id: Date.now(),
+          title: clean(document.getElementById('taskTitle').value, 140),
+          due: clean(document.getElementById('taskDue').value, 50) || 'Today'
+        });
+        save(); renderTasks(); e.target.reset(); showToast('Task added!');
+      });
+
+      // Memory
+      document.getElementById('memName').value = state.memory.name;
+      document.getElementById('memNiche').value = state.memory.niche;
+      document.getElementById('memPhone').value = state.memory.phone;
+      document.getElementById('memCity').value = state.memory.city;
+      const memToggleBtn = document.getElementById('memToggleBtn');
+      function syncMemBtn() { memToggleBtn.textContent = 'Memory: ' + (state.memoryOn ? 'ON' : 'OFF'); }
+      syncMemBtn();
+      memToggleBtn.addEventListener('click', () => { state.memoryOn = !state.memoryOn; save(); syncMemBtn(); });
+      document.getElementById('saveMemBtn').addEventListener('click', () => {
+        state.memory = {
+          name: clean(document.getElementById('memName').value, 80),
+          niche: clean(document.getElementById('memNiche').value, 140),
+          phone: clean(document.getElementById('memPhone').value, 30),
+          city: clean(document.getElementById('memCity').value, 80)
+        };
+        save(); showToast('Memory updated!');
+      });
+
+      // Daily Brief
+      document.getElementById('runBriefBtn').addEventListener('click', () => {
+        const msg = `Good day ${state.memory.name}. You have ${state.tasks.length} active tasks. Top item: ${state.tasks[0] ? state.tasks[0].title : 'None'}.`;
+        document.getElementById('briefOut').textContent = msg;
+        speak(msg);
+      });
+    })();
+  </script>
+</body>
+</html>
