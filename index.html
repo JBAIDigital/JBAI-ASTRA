@@ -269,7 +269,7 @@
 
       <div class="grid-2">
         <div class="card">
-          <h3>Add WhatsApp Class Group</h3>
+          <h3 id="batchFormTitle">Add WhatsApp Class Group</h3>
           <form id="batchForm">
             <div class="field"><label for="bName">Group / Batch Name</label><input id="bName" required placeholder="e.g. Kids Dance Batch"></div>
             <div class="field"><label for="bTime">Class Timing</label><input id="bTime" required placeholder="e.g. 5:00 PM"></div>
@@ -286,7 +286,10 @@
               </div>
             </div>
             <div class="field"><label for="bMsg">Reminder Message</label><textarea id="bMsg" rows="2" required placeholder="Good morning! Reminder: Today's Kids Dance Batch is at 5:00 PM sharp."></textarea></div>
-            <button type="submit" class="btn btn-gold">Save Class Group</button>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+              <button type="submit" class="btn btn-gold" id="batchSubmitBtn">Save Class Group</button>
+              <button type="button" class="btn btn-outline" id="batchCancelEditBtn" style="display:none;">Cancel Edit</button>
+            </div>
           </form>
         </div>
         <div class="card">
@@ -339,7 +342,7 @@
   <script>
     (function () {
       'use strict';
-      const STORE = 'jbai_astra_v1';
+      const STORE = 'jbai_astra_v4';
       function esc(s) {
         return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       }
@@ -537,7 +540,11 @@
 
       // Daily Brief
       document.getElementById('runBriefBtn').addEventListener('click', () => {
-        const msg = `Good day ${state.memory.name}. You have ${state.tasks.length} active tasks. Top item: ${state.tasks[0] ? state.tasks[0].title : 'None'}.`;
+        const todaysClasses = (state.batches || []).filter((b) => Array.isArray(b.days) && b.days.includes(todayCode));
+        const classSummary = todaysClasses.length
+          ? ' Today classes: ' + todaysClasses.map((b) => `${b.name} at ${b.time}`).join(', ') + '.'
+          : ' No class batches scheduled for today.';
+        const msg = `Good day ${state.memory.name}. You have ${state.tasks.length} active tasks.${classSummary}`;
         document.getElementById('briefOut').textContent = msg;
         speak(msg);
       });
@@ -550,8 +557,54 @@
 
       if (!Array.isArray(state.batches)) {
         state.batches = [
-          { id: 101, name: 'Kids Dance Batch', time: '5:00 PM', days: ['Mon', 'Wed', 'Fri'], msg: 'Good morning parents! Reminder: Today Kids Dance Batch is at 5:00 PM sharp.', sentDate: '' },
-          { id: 102, name: 'Ladies Zumba Batch', time: '6:00 PM', days: ['Tue', 'Thu', 'Sat'], msg: 'Good morning! Reminder: Ladies Zumba class today at 6:00 PM. Stay fit!', sentDate: '' }
+          {
+            id: 101,
+            name: 'Jhankar Beats ladies batch',
+            time: '7:00 PM - 8:00 PM',
+            days: ['Mon', 'Wed', 'Fri'],
+            msg: "Good morning! Reminder: Today's Jhankar Beats Ladies Batch is from 7:00 PM to 8:00 PM. See you in class!",
+            sentDate: ''
+          },
+          {
+            id: 102,
+            name: 'Jb toddler batch (Art & Craft)',
+            time: '5:00 PM - 6:00 PM',
+            days: ['Mon', 'Wed', 'Fri'],
+            msg: "Good morning parents! Reminder: Today's JB Toddler Batch (Art & Craft) is from 5:00 PM to 6:00 PM.",
+            sentDate: ''
+          },
+          {
+            id: 103,
+            name: 'J.B Dance Class Vipul Green',
+            time: '5:00 PM - 6:00 PM',
+            days: ['Tue', 'Thu', 'Sat'],
+            msg: "Good morning! Reminder: Today's J.B Dance Class (Vipul Green) is from 5:00 PM to 6:00 PM. See you!",
+            sentDate: ''
+          },
+          {
+            id: 104,
+            name: 'JBDC Emaar Bhai ki Shaadi',
+            time: '8:30 PM',
+            days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+            msg: "Good morning! Reminder: Today's JBDC Emaar Bhai ki Shaadi practice session is at 8:30 PM sharp. See you!",
+            sentDate: ''
+          },
+          {
+            id: 105,
+            name: 'Dance Class - AIPL Peaceful Homes',
+            time: '5:00 PM - 6:00 PM',
+            days: ['Mon', 'Wed'],
+            msg: "Good morning! Reminder: Today's Dance Class at AIPL Peaceful Homes is from 5:00 PM to 6:00 PM.",
+            sentDate: ''
+          },
+          {
+            id: 106,
+            name: 'Saumya Jain Central Park',
+            time: '7:30 PM - 8:30 PM',
+            days: ['Tue', 'Thu'],
+            msg: "Good morning Saumya! Reminder: Today's dance class at Central Park is from 7:30 PM to 8:30 PM. See you!",
+            sentDate: ''
+          }
         ];
       }
       if (!Array.isArray(state.teamOrders)) {
@@ -588,38 +641,86 @@
         });
 
         allWrap.innerHTML = state.batches.length ? state.batches.map((b) => `
-          <div class="task-row">
-            <div>
+          <div class="task-row" style="flex-wrap:wrap;">
+            <div style="flex:1;min-width:170px;">
               <strong>${esc(b.name)}</strong> (${esc(b.time)})
               <div style="font-size:0.76rem;color:var(--muted);">${esc((b.days || []).join(', '))}</div>
             </div>
-            <button type="button" class="btn btn-outline" style="padding:0.28rem 0.65rem;font-size:0.74rem;" data-del-batch="${b.id}">Remove</button>
+            <div style="display:flex;gap:0.4rem;">
+              <button type="button" class="btn btn-gold" style="padding:0.28rem 0.7rem;font-size:0.74rem;" data-edit-batch="${b.id}">Edit</button>
+              <button type="button" class="btn btn-outline" style="padding:0.28rem 0.65rem;font-size:0.74rem;" data-del-batch="${b.id}">Remove</button>
+            </div>
           </div>
         `).join('') : '<p style="color:var(--muted);">No groups saved yet.</p>';
 
+        allWrap.querySelectorAll('[data-edit-batch]').forEach((btn) => {
+          btn.addEventListener('click', () => startEditBatch(Number(btn.dataset.editBatch)));
+        });
         allWrap.querySelectorAll('[data-del-batch]').forEach((btn) => {
           btn.addEventListener('click', () => {
             const id = Number(btn.dataset.delBatch);
+            if (editingBatchId === id) resetBatchForm();
             state.batches = state.batches.filter((x) => x.id !== id);
             save(); renderBatches(); showToast('Batch removed.');
           });
         });
       }
+
+      let editingBatchId = null;
+      const bForm = document.getElementById('batchForm');
+      const bTitle = document.getElementById('batchFormTitle');
+      const bSubmitBtn = document.getElementById('batchSubmitBtn');
+      const bCancelBtn = document.getElementById('batchCancelEditBtn');
+
+      function startEditBatch(id) {
+        const b = state.batches.find((x) => x.id === id);
+        if (!b) return;
+        editingBatchId = id;
+        document.getElementById('bName').value = b.name;
+        document.getElementById('bTime').value = b.time;
+        document.getElementById('bMsg').value = b.msg;
+        document.querySelectorAll('#bDays input').forEach((chk) => {
+          chk.checked = Array.isArray(b.days) && b.days.includes(chk.value);
+        });
+        bTitle.textContent = 'Edit Class Group';
+        bSubmitBtn.textContent = 'Update Class Group';
+        bCancelBtn.style.display = 'inline-flex';
+        bForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+
+      function resetBatchForm() {
+        editingBatchId = null;
+        bForm.reset();
+        bTitle.textContent = 'Add WhatsApp Class Group';
+        bSubmitBtn.textContent = 'Save Class Group';
+        bCancelBtn.style.display = 'none';
+      }
+      bCancelBtn.addEventListener('click', resetBatchForm);
+
       renderBatches();
 
-      document.getElementById('batchForm').addEventListener('submit', (e) => {
+      bForm.addEventListener('submit', (e) => {
         e.preventDefault();
         const days = Array.from(document.querySelectorAll('#bDays input:checked')).map((c) => c.value);
         if (!days.length) { showToast('Select at least 1 class day.'); return; }
-        state.batches.unshift({
-          id: Date.now(),
-          name: clean(document.getElementById('bName').value, 80),
-          time: clean(document.getElementById('bTime').value, 30),
-          days,
-          msg: clean(document.getElementById('bMsg').value, 300),
-          sentDate: ''
-        });
-        save(); renderBatches(); e.target.reset(); showToast('Class batch saved!');
+        const name = clean(document.getElementById('bName').value, 80);
+        const time = clean(document.getElementById('bTime').value, 30);
+        const msg = clean(document.getElementById('bMsg').value, 300);
+
+        if (editingBatchId !== null) {
+          const existing = state.batches.find((x) => x.id === editingBatchId);
+          if (existing) {
+            existing.name = name;
+            existing.time = time;
+            existing.days = days;
+            existing.msg = msg;
+          }
+          showToast('Class batch updated!');
+        } else {
+          state.batches.unshift({ id: Date.now(), name, time, days, msg, sentDate: '' });
+          showToast('Class batch saved!');
+        }
+        save(); renderBatches(); resetBatchForm();
       });
 
       // ================= VIEW 6: AGENCY TEAM ORDERS =================
