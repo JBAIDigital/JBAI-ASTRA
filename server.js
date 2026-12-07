@@ -29,7 +29,7 @@ app.post('/api/chat', async (req, res) => {
 
     const systemContext = `You are JBAI Astra, personal AI assistant for ${memory.name || 'CEO'} in ${memory.city || 'Gurugram'}. Keep replies crisp and helpful.`;
     const resp = await fetchTimeout(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${key}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -37,7 +37,7 @@ app.post('/api/chat', async (req, res) => {
       }
     );
     const data = await resp.json();
-    const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Unable to generate reply right now.';
+    const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || data?.error?.message || 'Unable to generate reply right now.';
     res.json({ ok: true, reply });
   } catch (err) {
     res.status(504).json({ error: 'AI timeout or failure' });
