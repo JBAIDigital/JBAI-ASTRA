@@ -165,6 +165,7 @@
         <button type="button" class="tab-btn" data-view="briefs">4. Daily Briefs</button>
         <button type="button" class="tab-btn" data-view="batches">5. Class Batches</button>
         <button type="button" class="tab-btn" data-view="team">6. Team Orders</button>
+        <button type="button" class="tab-btn" data-view="reviews">7. Review Reply</button>
       </div>
     </div>
   </header>
@@ -322,6 +323,50 @@
         <div class="card">
           <h3>Lined-Up Team Orders</h3>
           <div id="teamOrdersList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 7: AI GOOGLE REVIEW REPLY (WITHOUT GBP API) -->
+    <section id="view-reviews" class="view">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Google Review AI Reply Generator</h3>
+          <p style="color:var(--muted);font-size:0.84rem;margin-bottom:0.9rem;">Paste any customer review and generate a warm, SEO-keyword-rich reply ready to paste on Google Maps.</p>
+          <div class="field">
+            <label for="revBiz">Business Profile</label>
+            <select id="revBiz">
+              <option value="jbdc">Jhankar Beat Dance Company (Sector 67, Gurugram)</option>
+              <option value="jbai">JBAI Digital (AI Websites &amp; SEO, Gurugram)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="revStars">Star Rating</label>
+            <select id="revStars">
+              <option value="5">5 Stars (Happy Client)</option>
+              <option value="4">4 Stars (Positive)</option>
+              <option value="3">3 Stars (Neutral)</option>
+              <option value="1-2">1&ndash;2 Stars (Polite Recovery)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="revText">Customer Review Text</label>
+            <textarea id="revText" rows="3" placeholder="Paste customer's Google review here..."></textarea>
+          </div>
+          <div class="field">
+            <label for="revKeywords">Trending Local SEO Keywords</label>
+            <input id="revKeywords" value="Best Dance Academy in Sector 67 Gurugram, Kids Dance Classes, Ladies Zumba, Wedding Choreography">
+          </div>
+          <button type="button" class="btn btn-gold" id="genRevReplyBtn">Generate SEO Reply</button>
+        </div>
+
+        <div class="card">
+          <h3>Ready-to-Paste Google Reply</h3>
+          <textarea id="revOutput" rows="8" placeholder="Your AI-generated reply with trending keywords will appear here..."></textarea>
+          <div style="display:flex;gap:0.6rem;flex-wrap:wrap;margin-top:0.8rem;">
+            <button type="button" class="btn btn-gold" id="copyRevReplyBtn">Copy Reply</button>
+            <a class="btn btn-outline" href="https://business.google.com/" target="_blank" rel="noopener noreferrer">Open Google Business</a>
+          </div>
         </div>
       </div>
     </section>
@@ -760,6 +805,57 @@ ${o.task}`);
           done: false
         });
         save(); renderTeamOrders(); e.target.reset(); showToast('Team order added!');
+      });
+
+      // ================= VIEW 7: GOOGLE REVIEW AI REPLY (NO API NEEDED) =================
+      const revBizEl = document.getElementById('revBiz');
+      const revKwEl = document.getElementById('revKeywords');
+      revBizEl.addEventListener('change', () => {
+        revKwEl.value = revBizEl.value === 'jbdc'
+          ? 'Best Dance Academy in Sector 67 Gurugram, Kids Dance Classes, Ladies Zumba, Wedding Choreography'
+          : 'AI Websites Gurugram, JBAI Digital Sector 67, Local SEO & Digital Marketing';
+      });
+
+      document.getElementById('genRevReplyBtn').addEventListener('click', async () => {
+        const txt = clean(document.getElementById('revText').value, 600);
+        if (!txt) { showToast('Please paste a customer review first.'); return; }
+        const stars = document.getElementById('revStars').value;
+        const kw = clean(revKwEl.value, 200);
+        const bizName = revBizEl.value === 'jbdc' ? 'Jhankar Beat Dance Company' : 'JBAI Digital';
+        const outEl = document.getElementById('revOutput');
+        outEl.value = 'Generating SEO keyword reply...';
+
+        const prompt = `Write a warm, human, 3-sentence Google review reply for "${bizName}" to a ${stars}-star review: "${txt}". Naturally include 1-2 of these local SEO keywords: ${kw}. Do not use hashtags.`;
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 12000);
+        try {
+          const resp = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: prompt, memory: state.memoryOn ? state.memory : {} }),
+            signal: ctrl.signal
+          });
+          const data = await resp.json();
+          if (data && data.reply) {
+            outEl.value = data.reply;
+          } else {
+            throw new Error('Fallback');
+          }
+        } catch (err) {
+          outEl.value = `Thank you so much for your ${stars}-star review and kind words! We are glad you loved your experience with ${bizName}. We look forward to welcoming you again for ${kw.split(',')[0].trim()}!`;
+        } finally {
+          clearTimeout(timer);
+        }
+        showToast('Reply ready to copy!');
+      });
+
+      document.getElementById('copyRevReplyBtn').addEventListener('click', () => {
+        const val = document.getElementById('revOutput').value.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '').trim();
+        if (!val) { showToast('Generate a reply first.'); return; }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(val).catch(() => {});
+        }
+        showToast('Reply copied! Paste it on Google Maps.');
       });
     })();
   </script>
