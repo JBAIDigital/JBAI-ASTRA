@@ -5,11 +5,11 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 
 const app = express();
-app.use(helmet());
+app.use(helmet({ contentSecurityPolicy: false }));
 app.use(cors({ origin: process.env.ALLOWED_ORIGIN || '*' }));
 app.use(express.json({ limit: '1mb' }));
 app.use(rateLimit({ windowMs: 60 * 1000, max: 40 }));
-app.use(express.static('public'));
+app.use(express.static(__dirname));
 
 async function fetchTimeout(url, opts, ms = 10000) {
   const ctrl = new AbortController();
