@@ -326,7 +326,7 @@
       }
       renderChat();
 
-      function handleQuery(q) {
+      async function handleQuery(q) {
         const text = clean(q, 240);
         if (!text) return;
         state.chat.push({ role: 'user', text });
@@ -345,7 +345,25 @@
             ? `You are ${state.memory.name} in ${state.memory.city}, focused on ${state.memory.niche}.`
             : 'Memory is currently turned OFF.';
         } else {
-          reply = `Got it! (${state.memoryOn ? state.memory.name + ' context active' : 'Memory OFF'}). Once connected to your Gemini API backend, I will answer with live AI intelligence.`;
+          state.chat.push({ role: 'ai', text: 'Thinking...' });
+          renderChat();
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 12000);
+          try {
+            const resp = await fetch('/api/chat', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ message: text, memory: state.memoryOn ? state.memory : {} }),
+              signal: ctrl.signal
+            });
+            const data = await resp.json();
+            reply = (data && data.reply) ? data.reply : (data.error || 'Could not reach Gemini API.');
+          } catch (err) {
+            reply = 'Server busy or waking up — please try again in a few seconds.';
+          } finally {
+            clearTimeout(timer);
+            state.chat.pop();
+          }
         }
 
         state.chat.push({ role: 'ai', text: reply });
