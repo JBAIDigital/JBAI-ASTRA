@@ -140,6 +140,15 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
     }
+    .day-checks { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.8rem; }
+    .day-chip {
+      display: inline-flex; align-items: center; gap: 0.3rem;
+      background: #080704; border: 1px solid var(--border); padding: 0.32rem 0.6rem;
+      border-radius: 999px; font-size: 0.76rem; cursor: pointer;
+    }
+    .day-chip input { width: auto; margin: 0; }
+    .btn-wa { background: #16a34a; color: #ffffff; }
+    .pill-ok { background: rgba(22, 163, 74, 0.2); color: #86efac; border-color: rgba(22, 163, 74, 0.45); }
   </style>
 </head>
 <body>
@@ -154,6 +163,8 @@
         <button type="button" class="tab-btn" data-view="tasks">2. Tasks (<span id="taskCount">0</span>)</button>
         <button type="button" class="tab-btn" data-view="memory">3. Memory</button>
         <button type="button" class="tab-btn" data-view="briefs">4. Daily Briefs</button>
+        <button type="button" class="tab-btn" data-view="batches">5. Class Batches</button>
+        <button type="button" class="tab-btn" data-view="team">6. Team Orders</button>
       </div>
     </div>
   </header>
@@ -240,6 +251,74 @@
           <p style="color:var(--muted);font-size:0.88rem;">
             In the included <strong>jbai-astra-fullstack.zip</strong> backend, add your <code>GEMINI_API_KEY</code>, <code>ELEVENLABS_API_KEY</code>, and Google Calendar/YouTube OAuth keys in <code>.env</code> on Vercel or Render.
           </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 5: CLASS BATCHES & WHATSAPP REMINDERS -->
+    <section id="view-batches" class="view">
+      <div class="card" style="margin-bottom:1.2rem;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.6rem;margin-bottom:0.8rem;">
+          <div>
+            <h3 style="margin-bottom:0.2rem;">Today's Class Reminders (<span id="todayDayLabel"></span>)</h3>
+            <p style="margin:0;color:var(--muted);font-size:0.84rem;">Astra shows only the WhatsApp groups scheduled for today. Tap Approve &amp; Send to open WhatsApp with the message ready.</p>
+          </div>
+        </div>
+        <div id="todayBatchesList"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Add WhatsApp Class Group</h3>
+          <form id="batchForm">
+            <div class="field"><label for="bName">Group / Batch Name</label><input id="bName" required placeholder="e.g. Kids Dance Batch"></div>
+            <div class="field"><label for="bTime">Class Timing</label><input id="bTime" required placeholder="e.g. 5:00 PM"></div>
+            <div class="field">
+              <label>Class Days</label>
+              <div class="day-checks" id="bDays">
+                <label class="day-chip"><input type="checkbox" value="Mon" checked> Mon</label>
+                <label class="day-chip"><input type="checkbox" value="Tue"> Tue</label>
+                <label class="day-chip"><input type="checkbox" value="Wed" checked> Wed</label>
+                <label class="day-chip"><input type="checkbox" value="Thu"> Thu</label>
+                <label class="day-chip"><input type="checkbox" value="Fri" checked> Fri</label>
+                <label class="day-chip"><input type="checkbox" value="Sat"> Sat</label>
+                <label class="day-chip"><input type="checkbox" value="Sun"> Sun</label>
+              </div>
+            </div>
+            <div class="field"><label for="bMsg">Reminder Message</label><textarea id="bMsg" rows="2" required placeholder="Good morning! Reminder: Today's Kids Dance Batch is at 5:00 PM sharp."></textarea></div>
+            <button type="submit" class="btn btn-gold">Save Class Group</button>
+          </form>
+        </div>
+        <div class="card">
+          <h3>All Saved Groups</h3>
+          <div id="allBatchesList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 6: AGENCY TEAM ORDERS SCHEDULER -->
+    <section id="view-team" class="view">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Line Up Agency Team Order</h3>
+          <form id="teamOrderForm">
+            <div class="field">
+              <label for="tmRole">Select Team</label>
+              <select id="tmRole">
+                <option>Graphic Design Team</option>
+                <option>Video Editor Team</option>
+                <option>Facebook &amp; Instagram Team</option>
+                <option>Website &amp; SEO Team</option>
+              </select>
+            </div>
+            <div class="field"><label for="tmDate">Schedule Date</label><input id="tmDate" type="date" value="2026-12-08"></div>
+            <div class="field"><label for="tmTask">Work Order / Brief</label><textarea id="tmTask" rows="3" required placeholder="e.g. Design 2 posters for Kids Winter Batch &amp; schedule for 6 PM"></textarea></div>
+            <button type="submit" class="btn btn-gold">Add to Team Queue</button>
+          </form>
+        </div>
+        <div class="card">
+          <h3>Lined-Up Team Orders</h3>
+          <div id="teamOrdersList"></div>
         </div>
       </div>
     </section>
@@ -461,6 +540,125 @@
         const msg = `Good day ${state.memory.name}. You have ${state.tasks.length} active tasks. Top item: ${state.tasks[0] ? state.tasks[0].title : 'None'}.`;
         document.getElementById('briefOut').textContent = msg;
         speak(msg);
+      });
+
+      // ================= VIEW 5: CLASS BATCHES (MULTI-GROUP WHATSAPP REMINDERS) =================
+      const DAYS_MAP = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const todayCode = DAYS_MAP[new Date().getDay()];
+      const todayDateStr = new Date().toISOString().slice(0, 10);
+      document.getElementById('todayDayLabel').textContent = todayCode;
+
+      if (!Array.isArray(state.batches)) {
+        state.batches = [
+          { id: 101, name: 'Kids Dance Batch', time: '5:00 PM', days: ['Mon', 'Wed', 'Fri'], msg: 'Good morning parents! Reminder: Today Kids Dance Batch is at 5:00 PM sharp.', sentDate: '' },
+          { id: 102, name: 'Ladies Zumba Batch', time: '6:00 PM', days: ['Tue', 'Thu', 'Sat'], msg: 'Good morning! Reminder: Ladies Zumba class today at 6:00 PM. Stay fit!', sentDate: '' }
+        ];
+      }
+      if (!Array.isArray(state.teamOrders)) {
+        state.teamOrders = [
+          { id: 201, role: 'Graphic Design Team', date: todayDateStr, task: 'Create 2 promotional posters for Sector 67 Dance &amp; Zumba batches', done: false }
+        ];
+      }
+
+      function renderBatches() {
+        const todayWrap = document.getElementById('todayBatchesList');
+        const allWrap = document.getElementById('allBatchesList');
+        const todays = state.batches.filter((b) => Array.isArray(b.days) && b.days.includes(todayCode));
+
+        todayWrap.innerHTML = todays.length ? todays.map((b) => {
+          const isSent = b.sentDate === todayDateStr;
+          const waUrl = 'https://wa.me/?text=' + encodeURIComponent(b.msg);
+          return `<div class="task-row" style="flex-wrap:wrap;">
+            <div style="flex:1;min-width:220px;">
+              <strong>${esc(b.name)}</strong> <span class="pill">${esc(b.time)}</span>
+              ${isSent ? '<span class="pill pill-ok">Sent Today</span>' : ''}
+              <div style="font-size:0.82rem;color:var(--muted);margin-top:0.35rem;">${esc(b.msg)}</div>
+            </div>
+            <a class="btn btn-wa" href="${waUrl}" target="_blank" rel="noopener noreferrer" data-send-batch="${b.id}">
+              ${isSent ? 'Send Again on WhatsApp' : 'Approve &amp; Send on WhatsApp'}
+            </a>
+          </div>`;
+        }).join('') : `<p style="color:var(--muted);margin:0;">No class batches scheduled for ${todayCode}. Add groups on the left.</p>`;
+
+        todayWrap.querySelectorAll('[data-send-batch]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const b = state.batches.find((x) => x.id === Number(btn.dataset.sendBatch));
+            if (b) { b.sentDate = todayDateStr; save(); setTimeout(renderBatches, 300); }
+          });
+        });
+
+        allWrap.innerHTML = state.batches.length ? state.batches.map((b) => `
+          <div class="task-row">
+            <div>
+              <strong>${esc(b.name)}</strong> (${esc(b.time)})
+              <div style="font-size:0.76rem;color:var(--muted);">${esc((b.days || []).join(', '))}</div>
+            </div>
+            <button type="button" class="btn btn-outline" style="padding:0.28rem 0.65rem;font-size:0.74rem;" data-del-batch="${b.id}">Remove</button>
+          </div>
+        `).join('') : '<p style="color:var(--muted);">No groups saved yet.</p>';
+
+        allWrap.querySelectorAll('[data-del-batch]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = Number(btn.dataset.delBatch);
+            state.batches = state.batches.filter((x) => x.id !== id);
+            save(); renderBatches(); showToast('Batch removed.');
+          });
+        });
+      }
+      renderBatches();
+
+      document.getElementById('batchForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const days = Array.from(document.querySelectorAll('#bDays input:checked')).map((c) => c.value);
+        if (!days.length) { showToast('Select at least 1 class day.'); return; }
+        state.batches.unshift({
+          id: Date.now(),
+          name: clean(document.getElementById('bName').value, 80),
+          time: clean(document.getElementById('bTime').value, 30),
+          days,
+          msg: clean(document.getElementById('bMsg').value, 300),
+          sentDate: ''
+        });
+        save(); renderBatches(); e.target.reset(); showToast('Class batch saved!');
+      });
+
+      // ================= VIEW 6: AGENCY TEAM ORDERS =================
+      function renderTeamOrders() {
+        const wrap = document.getElementById('teamOrdersList');
+        wrap.innerHTML = state.teamOrders.length ? state.teamOrders.map((o) => {
+          const waOrder = 'https://wa.me/?text=' + encodeURIComponent(`[Order for ${o.role} | ${o.date}]
+${o.task}`);
+          return `<div class="task-row" style="flex-wrap:wrap;">
+            <div style="flex:1;min-width:200px;">
+              <span class="pill ${o.done ? 'pill-ok' : ''}">${esc(o.role)} &bull; ${esc(o.date)}</span>
+              <div style="margin-top:0.35rem;font-size:0.86rem;">${esc(o.task)}</div>
+            </div>
+            <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+              <a class="btn btn-wa" style="padding:0.35rem 0.75rem;font-size:0.75rem;" href="${waOrder}" target="_blank" rel="noopener noreferrer">Send WA</a>
+              <button type="button" class="btn btn-outline" style="padding:0.35rem 0.7rem;font-size:0.75rem;" data-done-ord="${o.id}">${o.done ? 'Done ✓' : 'Mark Done'}</button>
+            </div>
+          </div>`;
+        }).join('') : '<p style="color:var(--muted);">No team orders lined up.</p>';
+
+        wrap.querySelectorAll('[data-done-ord]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const o = state.teamOrders.find((x) => x.id === Number(b.dataset.doneOrd));
+            if (o) { o.done = !o.done; save(); renderTeamOrders(); }
+          });
+        });
+      }
+      renderTeamOrders();
+
+      document.getElementById('teamOrderForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.teamOrders.unshift({
+          id: Date.now(),
+          role: document.getElementById('tmRole').value,
+          date: document.getElementById('tmDate').value || todayDateStr,
+          task: clean(document.getElementById('tmTask').value, 300),
+          done: false
+        });
+        save(); renderTeamOrders(); e.target.reset(); showToast('Team order added!');
       });
     })();
   </script>
