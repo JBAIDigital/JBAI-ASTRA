@@ -166,6 +166,7 @@
         <button type="button" class="tab-btn" data-view="batches">5. Class Batches</button>
         <button type="button" class="tab-btn" data-view="team">6. Team Orders</button>
         <button type="button" class="tab-btn" data-view="reviews">7. Review Reply</button>
+        <button type="button" class="tab-btn" data-view="updater">8. Update App</button>
       </div>
     </div>
   </header>
@@ -367,6 +368,39 @@
             <button type="button" class="btn btn-gold" id="copyRevReplyBtn">Copy Reply</button>
             <a class="btn btn-outline" href="https://business.google.com/" target="_blank" rel="noopener noreferrer">Open Google Business</a>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 8: AUTO-UPDATE TO GITHUB -->
+    <section id="view-updater" class="view">
+      <div class="grid-2">
+        <div class="card">
+          <h3>1-Click Auto-Update to GitHub</h3>
+          <p style="color:var(--muted);font-size:0.84rem;margin-bottom:0.9rem;">Paste new <code>index.html</code> code here and push directly to <strong>JBAIDigital/JBAI-ASTRA</strong> without opening GitHub.</p>
+          <div class="field">
+            <label for="updSecret">Owner Secret (matches APP_OWNER_SECRET in Render)</label>
+            <input id="updSecret" type="password" placeholder="Enter your APP_OWNER_SECRET">
+          </div>
+          <div class="field">
+            <label for="updMsg">Commit Message</label>
+            <input id="updMsg" value="Auto-update index.html via JBAI Astra">
+          </div>
+          <div class="field">
+            <label for="updCode">Paste Updated index.html Code</label>
+            <textarea id="updCode" rows="7" placeholder="Paste full <!DOCTYPE html>... code here"></textarea>
+          </div>
+          <button type="button" class="btn btn-gold" id="pushGithubBtn">Push Update to GitHub</button>
+          <p id="updStatus" style="margin-top:0.75rem;font-size:0.84rem;color:var(--gold-pale);"></p>
+        </div>
+
+        <div class="card">
+          <h3>1-Time Render Setup Required</h3>
+          <ol style="color:var(--muted);font-size:0.88rem;padding-left:1.2rem;">
+            <li style="margin-bottom:0.5rem;">On GitHub: <strong>Settings &rarr; Developer settings &rarr; Personal access tokens &rarr; Fine-grained tokens</strong>. Give <strong>Contents: Read &amp; Write</strong> access ONLY to <code>JBAI-ASTRA</code>.</li>
+            <li style="margin-bottom:0.5rem;">Copy that token and add it in Render <strong>Environment</strong> as <code>GITHUB_TOKEN</code>.</li>
+            <li>Also add <code>APP_OWNER_SECRET</code> (any strong password you choose) in Render <strong>Environment</strong> so only you can push updates.</li>
+          </ol>
         </div>
       </div>
     </section>
@@ -856,6 +890,57 @@ ${o.task}`);
           navigator.clipboard.writeText(val).catch(() => {});
         }
         showToast('Reply copied! Paste it on Google Maps.');
+      });
+
+      // ================= VIEW 8: AUTO-UPDATE TO GITHUB =================
+      let isPushingGh = false;
+      document.getElementById('pushGithubBtn').addEventListener('click', async () => {
+        if (isPushingGh) return;
+        const secret = document.getElementById('updSecret').value.trim();
+        const code = document.getElementById('updCode').value;
+        const msg = clean(document.getElementById('updMsg').value, 120) || 'Auto-update index.html';
+        const statusEl = document.getElementById('updStatus');
+
+        if (!secret) { showToast('Enter your APP_OWNER_SECRET.'); return; }
+        if (!code || code.length < 100 || !code.includes('</html>')) {
+          showToast('Paste valid complete HTML code.');
+          return;
+        }
+
+        isPushingGh = true;
+        statusEl.textContent = 'Pushing update to GitHub...';
+        const nonce = (window.crypto && window.crypto.getRandomValues)
+          ? Array.from(window.crypto.getRandomValues(new Uint32Array(2))).map((n) => n.toString(16)).join('')
+          : String(Date.now()) + Math.random().toString(16).slice(2);
+
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 18000);
+        try {
+          const resp = await fetch('/api/update-github', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-owner-secret': secret,
+              'x-req-ts': String(Date.now()),
+              'x-req-nonce': nonce
+            },
+            body: JSON.stringify({ content: code, message: msg }),
+            signal: ctrl.signal
+          });
+          const data = await resp.json();
+          if (resp.ok && data.ok) {
+            statusEl.textContent = 'Success! GitHub updated. Render will go live in ~1 minute.';
+            document.getElementById('updCode').value = '';
+            showToast('Pushed to GitHub!');
+          } else {
+            statusEl.textContent = 'Error: ' + (data.error || 'Update failed');
+          }
+        } catch (err) {
+          statusEl.textContent = 'Network timeout or server unavailable.';
+        } finally {
+          clearTimeout(timer);
+          isPushingGh = false;
+        }
       });
     })();
   </script>
