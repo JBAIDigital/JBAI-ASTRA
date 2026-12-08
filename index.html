@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -190,6 +191,7 @@
     .autopost-box {
       margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border);
     }
+    .stat-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.9rem; }
   </style>
 </head>
 <body>
@@ -214,6 +216,7 @@
         <button type="button" class="tab-btn" data-view="reviews">7. Review Reply</button>
         <button type="button" class="tab-btn" data-view="updater">8. Update App</button>
         <button type="button" class="tab-btn" data-view="brandlive">9. BrandLive Studio</button>
+        <button type="button" class="tab-btn" data-view="crm">10. Client CRM</button>
       </div>
     </div>
   </header>
@@ -233,6 +236,7 @@
     <button type="button" class="tab-btn" data-view="reviews">7. Review Reply</button>
     <button type="button" class="tab-btn" data-view="updater">8. Update App</button>
     <button type="button" class="tab-btn" data-view="brandlive">9. BrandLive Studio</button>
+    <button type="button" class="tab-btn" data-view="crm">10. Client CRM</button>
   </aside>
 
   <main class="container">
@@ -246,7 +250,14 @@
             <button type="button" class="orb-core" id="micBtn" aria-label="Tap to Speak">ASTRA</button>
           </div>
           <h2 style="font-size:1.25rem;margin-bottom:0.25rem;">Tap Orb or Type to Talk</h2>
-          <p id="voiceStatus" style="color:var(--muted);font-size:0.84rem;margin-bottom:0.8rem;">Ready &mdash; Browser Voice &amp; Speech Synthesis Active</p>
+          <p id="voiceStatus" style="color:var(--muted);font-size:0.84rem;margin-bottom:0.8rem;">Ready &mdash; Hindi &amp; English Voice Active</p>
+          <div class="field" style="max-width:240px;margin:0 auto 0.85rem;">
+            <label for="voiceLangSel">Voice Language (Mic + Speaker)</label>
+            <select id="voiceLangSel">
+              <option value="en-IN">English (India)</option>
+              <option value="hi-IN">Hindi / Hinglish (&#2361;&#2367;&#2344;&#2381;&#2342;&#2368;)</option>
+            </select>
+          </div>
           <div style="display:flex;gap:0.5rem;justify-content:center;flex-wrap:wrap;">
             <button type="button" class="btn btn-gold" id="talkBtn">Start Voice Mic</button>
             <button type="button" class="btn btn-outline" id="muteBtn">Voice: ON</button>
@@ -256,7 +267,7 @@
         <div class="card">
           <div class="chat-box" id="chatBox"></div>
           <form id="chatForm" style="display:flex;gap:0.5rem;">
-            <input id="chatInput" placeholder="Ask Astra (e.g. 'Add task: Call client' or 'Show my profile')..." required>
+            <input id="chatInput" placeholder="Ask Astra in Hindi or English..." required>
             <button type="submit" class="btn btn-gold">Send</button>
           </form>
         </div>
@@ -568,6 +579,55 @@
         </div>
       </div>
     </section>
+
+    <!-- VIEW 10: CLIENT CRM & 1-TAP WHATSAPP FOLLOW-UP (NO API KEY NEEDED) -->
+    <section id="view-crm" class="view">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Add Client / Inquiry Lead</h3>
+          <p style="color:var(--muted);font-size:0.82rem;margin-bottom:0.9rem;">No WhatsApp API key needed &mdash; tapping Send WhatsApp opens WhatsApp directly with a ready follow-up message.</p>
+          <form id="crmForm">
+            <div class="field"><label for="crmName">Client / Parent Name</label><input id="crmName" required placeholder="e.g. Anjali Sharma"></div>
+            <div class="field"><label for="crmPhone">WhatsApp Number (with 91)</label><input id="crmPhone" required placeholder="e.g. 919876543210"></div>
+            <div class="field">
+              <label for="crmBiz">Interest / Service</label>
+              <select id="crmBiz">
+                <option value="JBAI Rs 199 Starter Offer">JBAI Rs 199 Starter Offer (2 Posters + QR)</option>
+                <option value="JBAI AI Website & SEO">JBAI AI Website &amp; Local SEO</option>
+                <option value="JBDC Kids / Ladies Dance Batch">JBDC Kids / Ladies Dance Batch</option>
+                <option value="JBDC Wedding Choreography">JBDC Wedding Choreography</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="crmStatus">Lead Status</label>
+              <select id="crmStatus">
+                <option value="New">New</option>
+                <option value="Follow-Up">Follow-Up</option>
+                <option value="Quoted">Quoted</option>
+                <option value="Paid">Paid / Joined</option>
+              </select>
+            </div>
+            <div class="field"><label for="crmNotes">Notes / Next Date</label><input id="crmNotes" placeholder="e.g. Call tomorrow 4 PM for trial class"></div>
+            <button type="submit" class="btn btn-gold">Save Lead</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.8rem;">
+            <h3 style="margin:0;">Client Leads (<span id="crmCount">0</span>)</h3>
+            <select id="crmFilter" style="width:auto;padding:0.35rem 0.7rem;font-size:0.8rem;">
+              <option value="ALL">All Leads</option>
+              <option value="New">New</option>
+              <option value="Follow-Up">Follow-Up</option>
+              <option value="Quoted">Quoted</option>
+              <option value="Paid">Paid / Joined</option>
+            </select>
+          </div>
+          <div class="stat-row" id="crmStats"></div>
+          <div id="crmList"></div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <div class="modal-bg" id="delModal" role="dialog" aria-modal="true">
@@ -607,19 +667,21 @@
       let state = {
         memoryOn: true,
         voiceOn: true,
+        voiceLang: 'en-IN',
         memory: { name: 'CEO, JBAI Digital', niche: 'AI Websites, SEO & Dance Academy', phone: '+91 8287876038', city: 'Sector 67, Gurugram' },
         tasks: [
           { id: 1, title: 'Submit JBAI Digital sitemap to Google Search Console', due: 'Today' },
           { id: 2, title: 'Share Rs 199 Starter Offer on WhatsApp', due: 'Today 6:00 PM' }
         ],
         chat: [
-          { role: 'ai', text: 'Hello CEO! I am JBAI Astra. Tap the orb or type a command like "Add task: ..." or "Give my brief".' }
+          { role: 'ai', text: 'Hello CEO! I am JBAI Astra. Tap the orb or type a command in Hindi or English.' }
         ]
       };
       try {
         const raw = localStorage.getItem(STORE);
         if (raw) state = JSON.parse(raw);
       } catch (e) {}
+      if (!state.voiceLang) state.voiceLang = 'en-IN';
       function save() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {} }
 
       // Mobile Left 3-Line Drawer
@@ -643,14 +705,22 @@
         });
       });
 
-      // Voice Synthesis
+      // Voice Language & Synthesis (Hindi + English)
+      const voiceLangSel = document.getElementById('voiceLangSel');
+      voiceLangSel.value = state.voiceLang;
+      voiceLangSel.addEventListener('change', () => {
+        state.voiceLang = voiceLangSel.value;
+        save();
+        showToast('Voice set to ' + (state.voiceLang === 'hi-IN' ? 'Hindi / Hinglish' : 'English (India)'));
+      });
+
       function speak(text) {
         if (!state.voiceOn || !('speechSynthesis' in window)) return;
         try {
           window.speechSynthesis.cancel();
           const u = new SpeechSynthesisUtterance(text);
-          u.lang = 'en-IN';
-          u.rate = 1.02;
+          u.lang = state.voiceLang || 'en-IN';
+          u.rate = 1.0;
           window.speechSynthesis.speak(u);
         } catch (e) {}
       }
@@ -732,9 +802,9 @@
           return;
         }
         const rec = new SR();
-        rec.lang = 'en-IN';
+        rec.lang = state.voiceLang || 'en-IN';
         micBtn.classList.add('listening');
-        vStatus.textContent = 'Listening... Speak now!';
+        vStatus.textContent = 'Listening (' + (rec.lang === 'hi-IN' ? 'Hindi' : 'English') + ')... Speak now!';
         rec.onresult = (ev) => {
           const spoken = ev.results[0][0].transcript;
           handleQuery(spoken);
@@ -1369,7 +1439,86 @@
       });
 
       loadSocialStatus();
+
+      // ================= VIEW 10: CLIENT CRM & 1-TAP WHATSAPP FOLLOW-UP =================
+      if (!Array.isArray(state.crm)) state.crm = [];
+
+      function buildWaMsg(lead) {
+        if (lead.biz.includes('199')) {
+          return `Hi ${lead.name}! Following up from JBAI Digital (Sector 67, Gurugram). Our Rs 199 Starter Offer (2 Digital Posters + 1 QR Visiting Card) is ready for your business. Shall we start today?`;
+        }
+        if (lead.biz.includes('Website')) {
+          return `Hi ${lead.name}! Following up from JBAI Digital regarding your AI Website & Google SEO setup. Let us know a good time to share the demo!`;
+        }
+        if (lead.biz.includes('Wedding')) {
+          return `Hi ${lead.name}! Following up from Jhankar Beat Dance Company (Sector 67, Gurugram) regarding your Wedding Choreography inquiry. Would you like to book a consultation slot?`;
+        }
+        return `Hi ${lead.name}! Following up from Jhankar Beat Dance Company (Sector 67, Gurugram) regarding ${lead.biz}. Would you like to book a trial class this week?`;
+      }
+
+      function renderCrm() {
+        const filterVal = document.getElementById('crmFilter').value;
+        const list = document.getElementById('crmList');
+        const stats = document.getElementById('crmStats');
+        document.getElementById('crmCount').textContent = state.crm.length;
+
+        const counts = { New: 0, 'Follow-Up': 0, Quoted: 0, Paid: 0 };
+        state.crm.forEach((l) => { if (counts[l.status] !== undefined) counts[l.status]++; });
+        stats.innerHTML = Object.keys(counts).map((k) => `<span class="pill ${k === 'Paid' ? 'pill-ok' : ''}">${esc(k)}: ${counts[k]}</span>`).join('');
+
+        const filtered = filterVal === 'ALL' ? state.crm : state.crm.filter((l) => l.status === filterVal);
+        list.innerHTML = filtered.length ? filtered.map((l) => {
+          const digits = String(l.phone || '').replace(/\D/g, '');
+          const waUrl = `https://wa.me/${digits}?text=${encodeURIComponent(buildWaMsg(l))}`;
+          return `<div class="task-row" style="flex-wrap:wrap;">
+            <div style="flex:1;min-width:200px;">
+              <strong>${esc(l.name)}</strong> <span class="pill ${l.status === 'Paid' ? 'pill-ok' : ''}">${esc(l.status)}</span>
+              <div style="font-size:0.78rem;color:var(--gold-light);margin-top:0.2rem;">${esc(l.biz)} &bull; ${esc(l.phone)}</div>
+              ${l.notes ? `<div style="font-size:0.76rem;color:var(--muted);margin-top:0.2rem;">${esc(l.notes)}</div>` : ''}
+            </div>
+            <div style="display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center;">
+              <select data-crm-st="${l.id}" style="width:auto;padding:0.28rem 0.5rem;font-size:0.74rem;">
+                <option value="New" ${l.status === 'New' ? 'selected' : ''}>New</option>
+                <option value="Follow-Up" ${l.status === 'Follow-Up' ? 'selected' : ''}>Follow-Up</option>
+                <option value="Quoted" ${l.status === 'Quoted' ? 'selected' : ''}>Quoted</option>
+                <option value="Paid" ${l.status === 'Paid' ? 'selected' : ''}>Paid</option>
+              </select>
+              <a class="btn btn-wa" style="padding:0.3rem 0.7rem;font-size:0.74rem;" href="${waUrl}" target="_blank" rel="noopener noreferrer">Send WA</a>
+              <button type="button" class="btn btn-outline" style="padding:0.3rem 0.65rem;font-size:0.74rem;" data-del-crm="${l.id}">Del</button>
+            </div>
+          </div>`;
+        }).join('') : '<p style="color:var(--muted);">No leads added yet. Add your first client inquiry on the left.</p>';
+
+        list.querySelectorAll('[data-crm-st]').forEach((sel) => {
+          sel.addEventListener('change', () => {
+            const lead = state.crm.find((x) => x.id === Number(sel.dataset.crmSt));
+            if (lead) { lead.status = sel.value; save(); renderCrm(); showToast('Lead status updated!'); }
+          });
+        });
+        list.querySelectorAll('[data-del-crm]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.crm = state.crm.filter((x) => x.id !== Number(btn.dataset.delCrm));
+            save(); renderCrm(); showToast('Lead removed.');
+          });
+        });
+      }
+
+      document.getElementById('crmFilter').addEventListener('change', renderCrm);
+      document.getElementById('crmForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.crm.unshift({
+          id: Date.now(),
+          name: clean(document.getElementById('crmName').value, 80),
+          phone: clean(document.getElementById('crmPhone').value, 20),
+          biz: document.getElementById('crmBiz').value,
+          status: document.getElementById('crmStatus').value,
+          notes: clean(document.getElementById('crmNotes').value, 160)
+        });
+        save(); renderCrm(); e.target.reset(); showToast('Client lead saved!');
+      });
+      renderCrm();
     })();
   </script>
 </body>
 </html>
+```
