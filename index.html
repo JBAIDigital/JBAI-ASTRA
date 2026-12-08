@@ -149,14 +149,51 @@
     .day-chip input { width: auto; margin: 0; }
     .btn-wa { background: #16a34a; color: #ffffff; }
     .pill-ok { background: rgba(22, 163, 74, 0.2); color: #86efac; border-color: rgba(22, 163, 74, 0.45); }
+
+    .brand-left { display: flex; align-items: center; gap: 0.7rem; }
+    .mob-menu-btn {
+      display: none; width: 40px; height: 40px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface);
+      flex-direction: column; align-items: center; justify-content: center; gap: 5px; cursor: pointer;
+    }
+    .mob-menu-btn span { display: block; width: 18px; height: 2px; background: var(--gold-light); border-radius: 2px; }
+    .drawer-bg {
+      position: fixed; inset: 0; z-index: 110; background: rgba(0, 0, 0, 0.72); display: none;
+    }
+    .drawer-bg.open { display: block; }
+    .mob-drawer {
+      position: fixed; top: 0; left: 0; bottom: 0; width: 265px; max-width: 82vw; z-index: 115;
+      background: #0a0804; border-right: 1px solid var(--border);
+      padding: 1.1rem 0.9rem; display: flex; flex-direction: column; gap: 0.45rem;
+      transform: translateX(-105%); transition: transform 0.25s ease;
+    }
+    .mob-drawer.open { transform: translateX(0); }
+    .drawer-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding-bottom: 0.7rem; margin-bottom: 0.3rem; border-bottom: 1px solid var(--border);
+    }
+    .drawer-close {
+      border: 1px solid var(--border); background: transparent; color: var(--gold-light);
+      width: 30px; height: 30px; border-radius: 8px; font-size: 1rem; cursor: pointer;
+    }
+    .mob-drawer .tab-btn { width: 100%; text-align: left; border-radius: 12px; padding: 0.65rem 0.9rem; }
+    @media (max-width: 760px) {
+      .nav-tabs { display: none; }
+      .mob-menu-btn { display: flex; }
+    }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <div>
-        <strong style="color:var(--gold-pale);font-family:'Montserrat',sans-serif;">JBAI ASTRA</strong>
-        <span style="display:block;font-size:0.72rem;color:var(--gold);">Personal AI Voice, Memory &amp; Task Assistant</span>
+      <div class="brand-left">
+        <button type="button" class="mob-menu-btn" id="mobMenuOpenBtn" aria-label="Open Menu">
+          <span></span><span></span><span></span>
+        </button>
+        <div>
+          <strong style="color:var(--gold-pale);font-family:'Montserrat',sans-serif;">JBAI ASTRA</strong>
+          <span style="display:block;font-size:0.72rem;color:var(--gold);">Personal AI Voice, Memory &amp; Task Assistant</span>
+        </div>
       </div>
       <div class="nav-tabs" role="tablist">
         <button type="button" class="tab-btn active" data-view="voice">1. Voice &amp; Chat</button>
@@ -170,6 +207,22 @@
       </div>
     </div>
   </header>
+
+  <div class="drawer-bg" id="drawerBg"></div>
+  <aside class="mob-drawer" id="mobDrawer" aria-label="Mobile Navigation">
+    <div class="drawer-head">
+      <strong style="color:var(--gold-pale);font-family:'Montserrat',sans-serif;">JBAI ASTRA Menu</strong>
+      <button type="button" class="drawer-close" id="mobMenuCloseBtn" aria-label="Close Menu">&times;</button>
+    </div>
+    <button type="button" class="tab-btn active" data-view="voice">1. Voice &amp; Chat</button>
+    <button type="button" class="tab-btn" data-view="tasks">2. Tasks (<span id="mobTaskCount">0</span>)</button>
+    <button type="button" class="tab-btn" data-view="memory">3. Memory</button>
+    <button type="button" class="tab-btn" data-view="briefs">4. Daily Briefs</button>
+    <button type="button" class="tab-btn" data-view="batches">5. Class Batches</button>
+    <button type="button" class="tab-btn" data-view="team">6. Team Orders</button>
+    <button type="button" class="tab-btn" data-view="reviews">7. Review Reply</button>
+    <button type="button" class="tab-btn" data-view="updater">8. Update App</button>
+  </aside>
 
   <main class="container">
     <!-- VIEW 1: VOICE & CHAT -->
@@ -453,13 +506,23 @@
       } catch (e) {}
       function save() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {} }
 
-      // Tabs
+      // Mobile Left 3-Line Drawer
+      const mobDrawer = document.getElementById('mobDrawer');
+      const drawerBg = document.getElementById('drawerBg');
+      function openMobMenu() { mobDrawer.classList.add('open'); drawerBg.classList.add('open'); }
+      function closeMobMenu() { mobDrawer.classList.remove('open'); drawerBg.classList.remove('open'); }
+      document.getElementById('mobMenuOpenBtn').addEventListener('click', openMobMenu);
+      document.getElementById('mobMenuCloseBtn').addEventListener('click', closeMobMenu);
+      drawerBg.addEventListener('click', closeMobMenu);
+
+      // Tabs (syncs desktop + mobile drawer)
       document.querySelectorAll('.tab-btn').forEach((b) => {
         b.addEventListener('click', () => {
-          document.querySelectorAll('.tab-btn').forEach((x) => x.classList.remove('active'));
+          const target = b.dataset.view;
+          document.querySelectorAll('.tab-btn').forEach((x) => x.classList.toggle('active', x.dataset.view === target));
           document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
-          b.classList.add('active');
-          document.getElementById('view-' + b.dataset.view).classList.add('active');
+          document.getElementById('view-' + target).classList.add('active');
+          closeMobMenu();
         });
       });
 
@@ -571,6 +634,7 @@
       let delId = null;
       function renderTasks() {
         document.getElementById('taskCount').textContent = state.tasks.length;
+        const mtc = document.getElementById('mobTaskCount'); if (mtc) mtc.textContent = state.tasks.length;
         const list = document.getElementById('taskList');
         list.innerHTML = state.tasks.length ? state.tasks.map((t) => `
           <div class="task-row">
