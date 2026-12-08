@@ -108,7 +108,7 @@
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
       padding: 0.68rem 1.2rem; border-radius: 999px; font-weight: 700; font-size: 0.84rem;
-      border: 1px solid transparent; cursor: pointer; font-family: inherit;
+      border: 1px solid transparent; cursor: pointer; font-family: inherit; text-decoration: none;
     }
     .btn-gold { background: linear-gradient(135deg, var(--gold), var(--gold-light)); color: #050505; }
     .btn-outline { background: transparent; border-color: var(--gold); color: var(--gold-pale); }
@@ -149,6 +149,7 @@
     .day-chip input { width: auto; margin: 0; }
     .btn-wa { background: #16a34a; color: #ffffff; }
     .pill-ok { background: rgba(22, 163, 74, 0.2); color: #86efac; border-color: rgba(22, 163, 74, 0.45); }
+    .pill-err { background: rgba(220, 38, 38, 0.2); color: #fca5a5; border-color: rgba(220, 38, 38, 0.45); }
 
     .brand-left { display: flex; align-items: center; gap: 0.7rem; }
     .mob-menu-btn {
@@ -165,7 +166,7 @@
       position: fixed; top: 0; left: 0; bottom: 0; width: 265px; max-width: 82vw; z-index: 115;
       background: #0a0804; border-right: 1px solid var(--border);
       padding: 1.1rem 0.9rem; display: flex; flex-direction: column; gap: 0.45rem;
-      transform: translateX(-105%); transition: transform 0.25s ease;
+      transform: translateX(-105%); transition: transform 0.25s ease; overflow-y: auto;
     }
     .mob-drawer.open { transform: translateX(0); }
     .drawer-head {
@@ -180,6 +181,14 @@
     @media (max-width: 760px) {
       .nav-tabs { display: none; }
       .mob-menu-btn { display: flex; }
+    }
+
+    #blPosterCanvas {
+      width: 100%; max-width: 380px; height: auto; border-radius: 14px;
+      border: 1px solid var(--border); display: block; margin: 0 auto;
+    }
+    .autopost-box {
+      margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border);
     }
   </style>
 </head>
@@ -204,6 +213,7 @@
         <button type="button" class="tab-btn" data-view="team">6. Team Orders</button>
         <button type="button" class="tab-btn" data-view="reviews">7. Review Reply</button>
         <button type="button" class="tab-btn" data-view="updater">8. Update App</button>
+        <button type="button" class="tab-btn" data-view="brandlive">9. BrandLive Studio</button>
       </div>
     </div>
   </header>
@@ -222,6 +232,7 @@
     <button type="button" class="tab-btn" data-view="team">6. Team Orders</button>
     <button type="button" class="tab-btn" data-view="reviews">7. Review Reply</button>
     <button type="button" class="tab-btn" data-view="updater">8. Update App</button>
+    <button type="button" class="tab-btn" data-view="brandlive">9. BrandLive Studio</button>
   </aside>
 
   <main class="container">
@@ -235,7 +246,7 @@
             <button type="button" class="orb-core" id="micBtn" aria-label="Tap to Speak">ASTRA</button>
           </div>
           <h2 style="font-size:1.25rem;margin-bottom:0.25rem;">Tap Orb or Type to Talk</h2>
-          <p id="voiceStatus" style="color:var(--muted);font-size:0.84rem;margin-bottom:0.8rem;">Ready — Browser Voice &amp; Speech Synthesis Active</p>
+          <p id="voiceStatus" style="color:var(--muted);font-size:0.84rem;margin-bottom:0.8rem;">Ready &mdash; Browser Voice &amp; Speech Synthesis Active</p>
           <div style="display:flex;gap:0.5rem;justify-content:center;flex-wrap:wrap;">
             <button type="button" class="btn btn-gold" id="talkBtn">Start Voice Mic</button>
             <button type="button" class="btn btn-outline" id="muteBtn">Voice: ON</button>
@@ -296,7 +307,7 @@
         <div class="card">
           <span class="pill">Agency Brief</span>
           <h3 style="margin-top:0.6rem;">Today's Action Snapshot</h3>
-          <p style="color:var(--muted);font-size:0.88rem;">Summarize pending tasks and memory context in one tap.</p>
+          <p style="color:var(--muted);font-size:0.88rem;">Summarize pending tasks and today's class batches in one tap.</p>
           <button type="button" class="btn btn-gold" id="runBriefBtn">Generate Voice Brief</button>
           <p id="briefOut" style="margin-top:0.9rem;color:var(--gold-pale);font-size:0.9rem;"></p>
         </div>
@@ -304,7 +315,7 @@
           <span class="pill">Production Connectors</span>
           <h3 style="margin-top:0.6rem;">Backend API Readiness</h3>
           <p style="color:var(--muted);font-size:0.88rem;">
-            In the included <strong>jbai-astra-fullstack.zip</strong> backend, add your <code>GEMINI_API_KEY</code>, <code>ELEVENLABS_API_KEY</code>, and Google Calendar/YouTube OAuth keys in <code>.env</code> on Vercel or Render.
+            Connected to Gemini 2.5 Flash, GitHub Auto-Updater, Cloudinary Poster Storage, Supabase Scheduler, and Meta OAuth (Facebook Page &amp; Instagram Business).
           </p>
         </div>
       </div>
@@ -369,7 +380,7 @@
                 <option>Website &amp; SEO Team</option>
               </select>
             </div>
-            <div class="field"><label for="tmDate">Schedule Date</label><input id="tmDate" type="date" value="2026-12-08"></div>
+            <div class="field"><label for="tmDate">Schedule Date</label><input id="tmDate" type="date" value="2026-12-09"></div>
             <div class="field"><label for="tmTask">Work Order / Brief</label><textarea id="tmTask" rows="3" required placeholder="e.g. Design 2 posters for Kids Winter Batch &amp; schedule for 6 PM"></textarea></div>
             <button type="submit" class="btn btn-gold">Add to Team Queue</button>
           </form>
@@ -457,6 +468,106 @@
         </div>
       </div>
     </section>
+
+    <!-- VIEW 9: BRANDLIVE AI DAILY POSTER & AUTO-POST HUB -->
+    <section id="view-brandlive" class="view">
+      <div class="card" style="margin-bottom:1.2rem;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.8rem;">
+          <div>
+            <h3 style="margin-bottom:0.2rem;">Meta Auto-Post Connection (Facebook &amp; Instagram)</h3>
+            <div id="blConnBadge" style="font-size:0.84rem;color:var(--muted);">Checking connected accounts...</div>
+          </div>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+            <a class="btn btn-gold" href="/auth/facebook">Connect Facebook &amp; Instagram</a>
+            <button type="button" class="btn btn-outline" id="blRefreshStatusBtn">Refresh Status</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:1.2rem;">
+        <div class="card">
+          <h3>BrandLive AI Daily Poster Studio</h3>
+          <div class="field">
+            <label for="blTopic">Poster Topic / Occasion</label>
+            <input id="blTopic" value="Rs 199 Starter Offer (2 Posters + QR Card)">
+          </div>
+          <div class="field">
+            <label for="blTheme">Poster Theme</label>
+            <select id="blTheme">
+              <option value="gold">Black &amp; Metallic Gold</option>
+              <option value="navy">Royal Navy &amp; Cyan</option>
+              <option value="emerald">Emerald &amp; Cream</option>
+              <option value="crimson">Crimson &amp; Gold</option>
+            </select>
+          </div>
+          <div class="field"><label for="blHead">Headline</label><input id="blHead" value="GROW YOUR BUSINESS ON GOOGLE"></div>
+          <div class="field"><label for="blSub">Offer / Subtext</label><input id="blSub" value="2 Digital Posters + 1 QR Visiting Card @ Rs 199"></div>
+          <div class="field"><label for="blCta">CTA Badge</label><input id="blCta" value="WHATSAPP +91 8287876038"></div>
+          <div class="field"><label for="blCap">AI Caption &amp; Hashtags</label><textarea id="blCap" rows="2">Boost your local business online with JBAI Digital! #JBAIDigital #Gurugram</textarea></div>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+            <button type="button" class="btn btn-gold" id="blAiBtn">AI Write Poster &amp; Caption</button>
+            <button type="button" class="btn btn-outline" id="blDlBtn">Download PNG</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Live 1080&times;1080 Poster &amp; Schedule</h3>
+          <canvas id="blPosterCanvas" width="1080" height="1080" style="margin-bottom:0.9rem;"></canvas>
+          <div class="grid-2">
+            <div class="field">
+              <label for="blPlat">Quick Queue Platform</label>
+              <select id="blPlat">
+                <option value="instagram">Instagram</option>
+                <option value="facebook">Facebook Page</option>
+                <option value="linkedin">LinkedIn</option>
+                <option value="youtube">YouTube Community</option>
+                <option value="whatsapp">WhatsApp</option>
+              </select>
+            </div>
+            <div class="field"><label for="blDate">Schedule Date &amp; Time</label><input id="blDate" type="datetime-local"></div>
+          </div>
+          <button type="button" class="btn btn-outline" id="blSchedBtn" style="width:100%;">Add to Quick Local Queue</button>
+
+          <div class="autopost-box">
+            <h3 style="font-size:1rem;margin-bottom:0.5rem;">Server Auto-Post (Cloudinary + Meta)</h3>
+            <div class="day-checks">
+              <label class="day-chip"><input type="checkbox" id="blAutoFb" checked> Facebook Page</label>
+              <label class="day-chip"><input type="checkbox" id="blAutoIg" checked> Instagram Business</label>
+            </div>
+            <div class="field">
+              <label for="blOwnerSecret">Owner Secret (APP_OWNER_SECRET)</label>
+              <input id="blOwnerSecret" type="password" placeholder="Enter your APP_OWNER_SECRET">
+            </div>
+            <button type="button" class="btn btn-wa" id="blAutoSchedBtn" style="width:100%;">Auto-Schedule (FB / IG)</button>
+            <p id="blAutoStatus" style="margin-top:0.6rem;font-size:0.82rem;color:var(--gold-pale);"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Server Auto-Post Schedule (Supabase)</h3>
+          <p style="color:var(--muted);font-size:0.82rem;margin-bottom:0.8rem;">Posts scheduled here are uploaded to Cloudinary and published automatically by the server cron job.</p>
+          <div id="blServerPostsList"><p style="color:var(--muted);">Loading server schedule...</p></div>
+        </div>
+
+        <div class="card">
+          <h3>Quick Social Links &amp; Local Queue (<span id="blQueueCount">0</span>)</h3>
+          <div id="blQueueList" style="margin-bottom:1rem;"></div>
+          <details>
+            <summary style="cursor:pointer;color:var(--gold-light);font-size:0.86rem;font-weight:600;">Edit Manual Social Page URLs</summary>
+            <div style="margin-top:0.8rem;">
+              <div class="field"><label for="slIg">Instagram URL</label><input id="slIg" placeholder="https://instagram.com/yourpage"></div>
+              <div class="field"><label for="slFb">Facebook Page URL</label><input id="slFb" placeholder="https://facebook.com/yourpage"></div>
+              <div class="field"><label for="slLi">LinkedIn Page URL</label><input id="slLi" placeholder="https://linkedin.com/company/yourpage"></div>
+              <div class="field"><label for="slYt">YouTube Channel URL</label><input id="slYt" placeholder="https://youtube.com/@yourchannel"></div>
+              <div class="field"><label for="slWa">WhatsApp Link</label><input id="slWa" value="https://wa.me/918287876038"></div>
+              <button type="button" class="btn btn-gold" id="saveLinksBtn">Save Social Links</button>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
   </main>
 
   <div class="modal-bg" id="delModal" role="dialog" aria-modal="true">
@@ -480,6 +591,11 @@
       }
       function clean(s, max) {
         return String(s == null ? '' : s).slice(0, max || 200).replace(/\{\{|\}\}|\$\{|<script/gi, '').trim();
+      }
+      function makeNonce() {
+        return (window.crypto && window.crypto.getRandomValues)
+          ? Array.from(window.crypto.getRandomValues(new Uint32Array(2))).map((n) => n.toString(16)).join('')
+          : String(Date.now()) + Math.random().toString(16).slice(2);
       }
       const toast = document.getElementById('toast');
       let tt = null;
@@ -523,6 +639,7 @@
           document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
           document.getElementById('view-' + target).classList.add('active');
           closeMobMenu();
+          if (target === 'brandlive') loadSocialStatus();
         });
       });
 
@@ -572,7 +689,7 @@
           state.chat.push({ role: 'ai', text: 'Thinking...' });
           renderChat();
           const ctrl = new AbortController();
-          const timer = setTimeout(() => ctrl.abort(), 12000);
+          const timer = setTimeout(() => ctrl.abort(), 18000);
           try {
             const resp = await fetch('/api/chat', {
               method: 'POST',
@@ -752,7 +869,7 @@
       }
       if (!Array.isArray(state.teamOrders)) {
         state.teamOrders = [
-          { id: 201, role: 'Graphic Design Team', date: todayDateStr, task: 'Create 2 promotional posters for Sector 67 Dance &amp; Zumba batches', done: false }
+          { id: 201, role: 'Graphic Design Team', date: todayDateStr, task: 'Create 2 promotional posters for Sector 67 Dance & Zumba batches', done: false }
         ];
       }
 
@@ -839,7 +956,6 @@
         bCancelBtn.style.display = 'none';
       }
       bCancelBtn.addEventListener('click', resetBatchForm);
-
       renderBatches();
 
       bForm.addEventListener('submit', (e) => {
@@ -870,8 +986,7 @@
       function renderTeamOrders() {
         const wrap = document.getElementById('teamOrdersList');
         wrap.innerHTML = state.teamOrders.length ? state.teamOrders.map((o) => {
-          const waOrder = 'https://wa.me/?text=' + encodeURIComponent(`[Order for ${o.role} | ${o.date}]
-${o.task}`);
+          const waOrder = 'https://wa.me/?text=' + encodeURIComponent(`[Order for ${o.role} | ${o.date}]\n${o.task}`);
           return `<div class="task-row" style="flex-wrap:wrap;">
             <div style="flex:1;min-width:200px;">
               <span class="pill ${o.done ? 'pill-ok' : ''}">${esc(o.role)} &bull; ${esc(o.date)}</span>
@@ -879,7 +994,7 @@ ${o.task}`);
             </div>
             <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">
               <a class="btn btn-wa" style="padding:0.35rem 0.75rem;font-size:0.75rem;" href="${waOrder}" target="_blank" rel="noopener noreferrer">Send WA</a>
-              <button type="button" class="btn btn-outline" style="padding:0.35rem 0.7rem;font-size:0.75rem;" data-done-ord="${o.id}">${o.done ? 'Done ✓' : 'Mark Done'}</button>
+              <button type="button" class="btn btn-outline" style="padding:0.35rem 0.7rem;font-size:0.75rem;" data-done-ord="${o.id}">${o.done ? 'Done &#10003;' : 'Mark Done'}</button>
             </div>
           </div>`;
         }).join('') : '<p style="color:var(--muted);">No team orders lined up.</p>';
@@ -925,7 +1040,7 @@ ${o.task}`);
 
         const prompt = `Write a warm, human, 3-sentence Google review reply for "${bizName}" to a ${stars}-star review: "${txt}". Naturally include 1-2 of these local SEO keywords: ${kw}. Do not use hashtags.`;
         const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 12000);
+        const timer = setTimeout(() => ctrl.abort(), 14000);
         try {
           const resp = await fetch('/api/chat', {
             method: 'POST',
@@ -973,10 +1088,6 @@ ${o.task}`);
 
         isPushingGh = true;
         statusEl.textContent = 'Pushing update to GitHub...';
-        const nonce = (window.crypto && window.crypto.getRandomValues)
-          ? Array.from(window.crypto.getRandomValues(new Uint32Array(2))).map((n) => n.toString(16)).join('')
-          : String(Date.now()) + Math.random().toString(16).slice(2);
-
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 18000);
         try {
@@ -986,7 +1097,7 @@ ${o.task}`);
               'Content-Type': 'application/json',
               'x-owner-secret': secret,
               'x-req-ts': String(Date.now()),
-              'x-req-nonce': nonce
+              'x-req-nonce': makeNonce()
             },
             body: JSON.stringify({ content: code, message: msg }),
             signal: ctrl.signal
@@ -1006,6 +1117,258 @@ ${o.task}`);
           isPushingGh = false;
         }
       });
+
+      // ================= VIEW 9: BRANDLIVE STUDIO & AUTO-POST HUB =================
+      if (!state.socialLinks) {
+        state.socialLinks = { ig: '', fb: '', li: '', yt: '', wa: 'https://wa.me/918287876038' };
+      }
+      if (!Array.isArray(state.blQueue)) state.blQueue = [];
+
+      document.getElementById('slIg').value = state.socialLinks.ig || '';
+      document.getElementById('slFb').value = state.socialLinks.fb || '';
+      document.getElementById('slLi').value = state.socialLinks.li || '';
+      document.getElementById('slYt').value = state.socialLinks.yt || '';
+      document.getElementById('slWa').value = state.socialLinks.wa || 'https://wa.me/918287876038';
+
+      document.getElementById('saveLinksBtn').addEventListener('click', () => {
+        state.socialLinks = {
+          ig: clean(document.getElementById('slIg').value, 200),
+          fb: clean(document.getElementById('slFb').value, 200),
+          li: clean(document.getElementById('slLi').value, 200),
+          yt: clean(document.getElementById('slYt').value, 200),
+          wa: clean(document.getElementById('slWa').value, 200)
+        };
+        save(); showToast('Social media links saved!');
+      });
+
+      const blCanvas = document.getElementById('blPosterCanvas');
+      const blCtx = blCanvas.getContext('2d');
+      const blThemes = {
+        gold: { bg1: '#050505', bg2: '#1d1607', accent: '#d4af37', light: '#fff3c4' },
+        navy: { bg1: '#051129', bg2: '#0f2d63', accent: '#38bdf8', light: '#e0f2fe' },
+        emerald: { bg1: '#041f18', bg2: '#0c4a38', accent: '#34d399', light: '#ecfdf5' },
+        crimson: { bg1: '#23060c', bg2: '#58101c', accent: '#f6dc7a', light: '#fff1f2' }
+      };
+
+      function blWrap(text, x, y, maxW, lh) {
+        const words = String(text || '').split(' ');
+        let line = '', cy = y;
+        for (let i = 0; i < words.length; i++) {
+          const test = line + words[i] + ' ';
+          if (blCtx.measureText(test).width > maxW && i > 0) {
+            blCtx.fillText(line.trim(), x, cy);
+            line = words[i] + ' ';
+            cy += lh;
+          } else { line = test; }
+        }
+        blCtx.fillText(line.trim(), x, cy);
+        return cy;
+      }
+
+      function drawBlPoster() {
+        const th = blThemes[document.getElementById('blTheme').value] || blThemes.gold;
+        const g = blCtx.createLinearGradient(0, 0, 1080, 1080);
+        g.addColorStop(0, th.bg1); g.addColorStop(1, th.bg2);
+        blCtx.fillStyle = g; blCtx.fillRect(0, 0, 1080, 1080);
+        blCtx.strokeStyle = th.accent; blCtx.lineWidth = 8; blCtx.strokeRect(36, 36, 1008, 1008);
+
+        blCtx.fillStyle = th.accent; blCtx.font = '800 36px Montserrat, sans-serif'; blCtx.textAlign = 'center';
+        blCtx.fillText(state.memory.name || 'JBAI DIGITAL', 540, 140);
+
+        blCtx.fillStyle = th.light; blCtx.font = '800 64px Montserrat, sans-serif';
+        const afterH = blWrap(document.getElementById('blHead').value.toUpperCase(), 540, 320, 880, 78);
+
+        blCtx.fillStyle = '#e5e7eb'; blCtx.font = '600 34px Inter, sans-serif';
+        blWrap(document.getElementById('blSub').value, 540, afterH + 90, 860, 46);
+
+        blCtx.fillStyle = th.accent;
+        blCtx.beginPath(); blCtx.roundRect(220, 720, 640, 88, 44); blCtx.fill();
+        blCtx.fillStyle = '#050505'; blCtx.font = '800 30px Montserrat, sans-serif';
+        blCtx.fillText(document.getElementById('blCta').value.toUpperCase(), 540, 775);
+
+        blCtx.fillStyle = 'rgba(0,0,0,0.55)'; blCtx.fillRect(40, 910, 1000, 130);
+        blCtx.fillStyle = th.light; blCtx.font = '700 30px Inter, sans-serif';
+        blCtx.fillText((state.memory.phone || '+91 8287876038') + '  •  ' + (state.memory.city || 'Sector 67, Gurugram'), 540, 985);
+      }
+
+      ['blTheme', 'blHead', 'blSub', 'blCta'].forEach((id) => {
+        document.getElementById(id).addEventListener('input', drawBlPoster);
+        document.getElementById(id).addEventListener('change', drawBlPoster);
+      });
+      drawBlPoster();
+
+      document.getElementById('blAiBtn').addEventListener('click', async () => {
+        const topic = clean(document.getElementById('blTopic').value, 140) || 'Business Promotion';
+        showToast('Generating AI poster copy...');
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 14000);
+        try {
+          const resp = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              message: `Write a short poster headline (max 5 words), subtext (max 10 words), and 2-line Instagram caption with 3 hashtags for "${topic}". Format strictly as: HEADLINE | SUBTEXT | CAPTION`,
+              memory: state.memoryOn ? state.memory : {}
+            }),
+            signal: ctrl.signal
+          });
+          const data = await resp.json();
+          if (data && data.reply && data.reply.includes('|')) {
+            const parts = data.reply.split('|').map((x) => x.trim());
+            if (parts[0]) document.getElementById('blHead').value = parts[0];
+            if (parts[1]) document.getElementById('blSub').value = parts[1];
+            if (parts[2]) document.getElementById('blCap').value = parts[2];
+          }
+        } catch (err) {
+          document.getElementById('blHead').value = topic.toUpperCase().slice(0, 32);
+        } finally {
+          clearTimeout(timer);
+          drawBlPoster();
+          showToast('Poster updated!');
+        }
+      });
+
+      document.getElementById('blDlBtn').addEventListener('click', () => {
+        const a = document.createElement('a');
+        a.href = blCanvas.toDataURL('image/png');
+        a.download = 'jbai-brandlive-poster.png';
+        a.click();
+        showToast('Poster PNG downloaded!');
+      });
+
+      function renderBlQueue() {
+        document.getElementById('blQueueCount').textContent = state.blQueue.length;
+        const list = document.getElementById('blQueueList');
+        const mapKey = { instagram: 'ig', facebook: 'fb', linkedin: 'li', youtube: 'yt', whatsapp: 'wa' };
+        list.innerHTML = state.blQueue.length ? state.blQueue.map((item) => {
+          const savedUrl = state.socialLinks[mapKey[item.plat]] || '';
+          const openUrl = item.plat === 'whatsapp'
+            ? 'https://wa.me/?text=' + encodeURIComponent(item.cap)
+            : (savedUrl && /^https?:\/\//i.test(savedUrl) ? savedUrl : 'https://business.google.com/');
+          return `<div class="task-row" style="flex-wrap:wrap;">
+            <div style="flex:1;min-width:190px;">
+              <span class="pill">${esc(item.plat.toUpperCase())} &bull; ${esc(item.when)}</span>
+              <div style="font-size:0.82rem;margin-top:0.35rem;">${esc(item.head)}</div>
+            </div>
+            <div style="display:flex;gap:0.4rem;">
+              <a class="btn btn-wa" style="padding:0.3rem 0.7rem;font-size:0.74rem;" href="${esc(openUrl)}" target="_blank" rel="noopener noreferrer">Open / Post</a>
+              <button type="button" class="btn btn-outline" style="padding:0.3rem 0.65rem;font-size:0.74rem;" data-del-bl="${item.id}">Del</button>
+            </div>
+          </div>`;
+        }).join('') : '<p style="color:var(--muted);">No local posts queued.</p>';
+
+        list.querySelectorAll('[data-del-bl]').forEach((b) => {
+          b.addEventListener('click', () => {
+            state.blQueue = state.blQueue.filter((x) => x.id !== Number(b.dataset.delBl));
+            save(); renderBlQueue();
+          });
+        });
+      }
+      renderBlQueue();
+
+      document.getElementById('blSchedBtn').addEventListener('click', () => {
+        const plat = document.getElementById('blPlat').value;
+        const when = document.getElementById('blDate').value || 'Today';
+        state.blQueue.unshift({
+          id: Date.now(),
+          plat, when,
+          head: clean(document.getElementById('blHead').value, 80),
+          cap: clean(document.getElementById('blCap').value, 240)
+        });
+        save(); renderBlQueue();
+        showToast('Added to ' + plat + ' local queue!');
+      });
+
+      // Live Meta Status & Server Auto-Schedule
+      async function loadSocialStatus() {
+        const badge = document.getElementById('blConnBadge');
+        const list = document.getElementById('blServerPostsList');
+        try {
+          const resp = await fetch('/api/social-status');
+          const data = await resp.json();
+          const conn = Array.isArray(data.connected) ? data.connected : [];
+          const sched = Array.isArray(data.scheduled) ? data.scheduled : [];
+
+          if (conn.length) {
+            badge.innerHTML = conn.map((c) => `<span class="pill pill-ok" style="margin-right:0.35rem;">${esc(c.platform.toUpperCase())}: ${esc(c.account_name)}</span>`).join('');
+          } else {
+            badge.innerHTML = '<span class="pill">Not Connected Yet &mdash; Tap Connect Facebook &amp; Instagram</span>';
+          }
+
+          list.innerHTML = sched.length ? sched.map((p) => {
+            const pillCls = p.status === 'published' ? 'pill-ok' : (p.status === 'failed' ? 'pill-err' : '');
+            const dt = p.scheduled_at ? new Date(p.scheduled_at).toLocaleString() : 'Now';
+            return `<div class="task-row" style="flex-wrap:wrap;">
+              <div style="flex:1;min-width:200px;">
+                <span class="pill ${pillCls}">${esc(p.status.toUpperCase())}</span>
+                <span class="pill">${esc((p.platforms || []).join(', ').toUpperCase())}</span>
+                <div style="font-size:0.78rem;color:var(--muted);margin-top:0.3rem;">${esc(dt)}</div>
+                <div style="font-size:0.82rem;margin-top:0.25rem;">${esc(p.caption)}</div>
+                ${p.error_log ? `<div style="font-size:0.75rem;color:#fca5a5;margin-top:0.2rem;">${esc(p.error_log)}</div>` : ''}
+              </div>
+            </div>`;
+          }).join('') : '<p style="color:var(--muted);">No server auto-posts scheduled yet.</p>';
+        } catch (err) {
+          badge.textContent = 'Backend offline or waking up.';
+          list.innerHTML = '<p style="color:var(--muted);">Could not load server schedule.</p>';
+        }
+      }
+
+      document.getElementById('blRefreshStatusBtn').addEventListener('click', () => {
+        loadSocialStatus();
+        showToast('Refreshed social status!');
+      });
+
+      let isAutoScheduling = false;
+      document.getElementById('blAutoSchedBtn').addEventListener('click', async () => {
+        if (isAutoScheduling) return;
+        const secret = document.getElementById('blOwnerSecret').value.trim();
+        const statusEl = document.getElementById('blAutoStatus');
+        const platforms = [];
+        if (document.getElementById('blAutoFb').checked) platforms.push('facebook');
+        if (document.getElementById('blAutoIg').checked) platforms.push('instagram');
+
+        if (!secret) { showToast('Enter your APP_OWNER_SECRET.'); return; }
+        if (!platforms.length) { showToast('Select Facebook or Instagram.'); return; }
+
+        const dateVal = document.getElementById('blDate').value;
+        const scheduledAt = dateVal ? new Date(dateVal).toISOString() : new Date().toISOString();
+        const caption = clean(document.getElementById('blCap').value, 1500);
+        const imageDataUri = blCanvas.toDataURL('image/jpeg', 0.9);
+
+        isAutoScheduling = true;
+        statusEl.textContent = 'Uploading poster to Cloudinary & scheduling...';
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 25000);
+        try {
+          const resp = await fetch('/api/auto-schedule', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-owner-secret': secret,
+              'x-req-ts': String(Date.now()),
+              'x-req-nonce': makeNonce()
+            },
+            body: JSON.stringify({ imageDataUri, caption, platforms, scheduledAt }),
+            signal: ctrl.signal
+          });
+          const data = await resp.json();
+          if (resp.ok && data.ok) {
+            statusEl.textContent = 'Scheduled on server! Auto-publisher will post at the selected time.';
+            showToast('Auto-post scheduled!');
+            loadSocialStatus();
+          } else {
+            statusEl.textContent = 'Error: ' + (data.error || 'Auto-schedule failed');
+          }
+        } catch (err) {
+          statusEl.textContent = 'Network timeout or server unavailable.';
+        } finally {
+          clearTimeout(timer);
+          isAutoScheduling = false;
+        }
+      });
+
+      loadSocialStatus();
     })();
   </script>
 </body>
