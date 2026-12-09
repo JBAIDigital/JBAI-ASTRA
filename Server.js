@@ -1,4 +1,6 @@
+```javascript
 require('dotenv').config();
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -8,11 +10,45 @@ const { createClient } = require('@supabase/supabase-js');
 const cloudinary = require('cloudinary').v2;
 
 const app = express();
-app.use(helmet({ contentSecurityPolicy: false }));
-app.use(cors({ origin: process.env.ALLOWED_ORIGIN || '*' }));
+app.set('trust proxy', 1);
+
+app.use(helmet({
+  contentSecurityPolicy: false,
+  crossOriginEmbedderPolicy: false
+}));
+
+const allowedOrigin = process.env.ALLOWED_ORIGIN || 'https://jbai-astra-1.onrender.com';
+app.use(cors({
+  origin: (origin, cb) => {
+    if (!origin || origin === allowedOrigin || allowedOrigin === '*') return cb(null, true);
+    return cb(new Error('CORS blocked'));
+  },
+  allowedHeaders: ['Content-Type', 'x-owner-secret', 'x-req-ts', 'x-req-nonce']
+}));
+
 app.use(express.json({ limit: '5mb' }));
-app.use(rateLimit({ windowMs: 60 * 1000, max: 60 }));
-app.use(express.static(__dirname));
+app.use(rateLimit({ windowMs: 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false }));
+
+const chatLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many AI requests — please wait a few seconds.' }
+});
+
+// Serve index.html with no-store so updates appear immediately without stale cache
+app.get('/', (req, res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
+app.use(express.static(__dirname, {
+  setHeaders: (res, filePath) => {
+    if (filePath.endsWith('index.html')) {
+      res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    }
+  }
+}));
 
 const supabase = (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY)
   ? createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY)
@@ -26,14 +62,20 @@ if (process.env.CLOUDINARY_CLOUD_NAME) {
   });
 }
 
-const usedNonces = new Set();
+const usedNonces = new Map();
 function verifyGuard(req, res, next) {
   const ts = Number(req.headers['x-req-ts']);
   const nonce = String(req.headers['x-req-nonce'] || '');
-  if (!ts || !nonce || Math.abs(Date.now() - ts) > 300000 || usedNonces.has(nonce)) {
+  const now = Date.now();
+  if (!ts || !nonce || Math.abs(now - ts) > 300000 || usedNonces.has(nonce)) {
     return res.status(403).json({ error: 'Invalid or replayed request' });
   }
-  usedNonces.add(nonce);
+  usedNonces.set(nonce, now);
+  if (usedNonces.size > 2000) {
+    for (const [k, t] of usedNonces.entries()) {
+      if (now - t > 300000) usedNonces.delete(k);
+    }
+  }
   next();
 }
 
@@ -51,27 +93,39 @@ async function fetchTimeout(url, opts, ms = 25000) {
   finally { clearTimeout(t); }
 }
 
-// 1. Gemini AI Chat
-app.post('/api/chat', async (req, res) => {
+// 1. Gemini AI Chat (full 6000-char context + automatic model fallback on high demand)
+app.post('/api/chat', chatLimiter, async (req, res) => {
   try {
-    const message = String(req.body.message || '').slice(0, 1000).trim();
+    const message = String(req.body.message || '').slice(0, 6000).trim();
     const memory = req.body.memory || {};
     if (!message) return res.status(400).json({ error: 'Message required' });
     const key = process.env.GEMINI_API_KEY;
     if (!key) return res.status(500).json({ error: 'GEMINI_API_KEY missing on server' });
 
-    const systemContext = `You are JBAI Astra, personal AI assistant for ${memory.name || 'CEO'} in ${memory.city || 'Gurugram'}. Keep replies crisp and helpful.`;
-    const resp = await fetchTimeout(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts: [{ text: systemContext + '\nUser: ' + message }] }] })
+    const systemContext = `You are JBAI Astra, personal AI assistant for ${memory.name || 'CEO'} in ${memory.city || 'Gurugram'}. Follow all language and context instructions in the user prompt and answer accurately.`;
+    const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+    let lastError = 'Unable to generate reply right now.';
+
+    for (const model of models) {
+      try {
+        const resp = await fetchTimeout(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: systemContext + '\n\n' + message }] }] })
+          },
+          22000
+        );
+        const data = await resp.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (text) return res.json({ ok: true, reply: text, model });
+        lastError = data?.error?.message || lastError;
+      } catch (e) {
+        lastError = 'Model timeout, trying fallback...';
       }
-    );
-    const data = await resp.json();
-    const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || data?.error?.message || 'Unable to generate reply right now.';
-    res.json({ ok: true, reply });
+    }
+    res.status(503).json({ error: lastError });
   } catch (err) {
     res.status(504).json({ error: 'AI timeout or failure' });
   }
@@ -88,13 +142,15 @@ app.get('/auth/facebook', (req, res) => {
 app.get('/auth/facebook/callback', async (req, res) => {
   try {
     const code = String(req.query.code || '');
-    if (!code) return res.status(400).send('Missing OAuth code');
+    if (!code) return res.status(400).type('text/plain').send('Missing OAuth code');
     const redirectUri = `${req.protocol}://${req.get('host')}/auth/facebook/callback`;
     const tokRes = await fetchTimeout(
       `https://graph.facebook.com/v20.0/oauth/access_token?client_id=${encodeURIComponent(process.env.META_APP_ID)}&redirect_uri=${encodeURIComponent(redirectUri)}&client_secret=${encodeURIComponent(process.env.META_APP_SECRET)}&code=${encodeURIComponent(code)}`
     );
     const tokData = await tokRes.json();
-    if (!tokData.access_token) return res.status(400).send('Token exchange failed: ' + (tokData.error?.message || 'Unknown'));
+    if (!tokData.access_token) {
+      return res.status(400).type('text/plain').send('Token exchange failed: ' + (tokData.error?.message || 'Unknown'));
+    }
 
     const pagesRes = await fetchTimeout(`https://graph.facebook.com/v20.0/me/accounts?fields=id,name,access_token,instagram_business_account&access_token=${encodeURIComponent(tokData.access_token)}`);
     const pagesData = await pagesRes.json();
@@ -111,14 +167,14 @@ app.get('/auth/facebook/callback', async (req, res) => {
         }
       }
     }
-    res.send(`<html><body style="background:#050505;color:#fff3c4;font-family:sans-serif;text-align:center;padding:3rem;"><h2>Connected ${pages.length} Facebook/Instagram Account(s)!</h2><p>You can close this tab and return to JBAI Astra.</p><a href="/" style="color:#d4af37;">Back to JBAI Astra</a></body></html>`);
+    res.send(`<html><body style="background:#050505;color:#f5e8ff;font-family:sans-serif;text-align:center;padding:3rem;"><h2>Connected ${Number(pages.length)} Facebook/Instagram Account(s)!</h2><p>You can close this tab and return to JBAI Astra.</p><a href="/" style="color:#c084fc;">Back to JBAI Astra</a></body></html>`);
   } catch (err) {
-    res.status(500).send('OAuth callback error');
+    res.status(500).type('text/plain').send('OAuth callback error');
   }
 });
 
-// 3. Connected Social Accounts Status + Scheduled Posts List
-app.get('/api/social-status', async (req, res) => {
+// 3. Connected Social Accounts Status + Scheduled Posts List (Protected by Owner Secret)
+app.get('/api/social-status', verifyOwner, async (req, res) => {
   if (!supabase) return res.json({ connected: [], scheduled: [] });
   const { data: tokens } = await supabase.from('social_tokens').select('platform,account_name,updated_at');
   const { data: posts } = await supabase.from('scheduled_posts').select('id,platforms,caption,scheduled_at,status,error_log').order('scheduled_at', { ascending: false }).limit(20);
@@ -145,13 +201,15 @@ app.post('/api/auto-schedule', verifyOwner, verifyGuard, async (req, res) => {
     if (error) throw error;
     res.json({ ok: true, post: data[0] });
   } catch (err) {
-    res.status(500).json({ error: err.message || 'Auto-schedule failed' });
+    res.status(500).json({ error: 'Auto-schedule failed' });
   }
 });
 
 // 5. Cron Job: Auto-Publish Due Posts Every Minute
+let isCronRunning = false;
 cron.schedule('* * * * *', async () => {
-  if (!supabase) return;
+  if (!supabase || isCronRunning) return;
+  isCronRunning = true;
   try {
     const nowIso = new Date().toISOString();
     const { data: due } = await supabase.from('scheduled_posts').select('*').eq('status', 'scheduled').lte('scheduled_at', nowIso);
@@ -190,7 +248,10 @@ cron.schedule('* * * * *', async () => {
         await supabase.from('scheduled_posts').update({ status: 'failed', error_log: String(e.message) }).eq('id', post.id);
       }
     }
-  } catch (e) {}
+  } catch (e) {
+  } finally {
+    isCronRunning = false;
+  }
 });
 
 // 6. Auto-Update index.html to GitHub
@@ -223,3 +284,4 @@ app.post('/api/update-github', verifyOwner, verifyGuard, async (req, res) => {
 
 const port = process.env.PORT || 3000;
 app.listen(port, () => console.log(`JBAI Astra + BrandLive Auto-Post running on port ${port}`));
+```
