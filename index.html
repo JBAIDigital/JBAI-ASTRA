@@ -186,12 +186,39 @@
 
     #blPosterCanvas {
       width: 100%; max-width: 380px; height: auto; border-radius: 14px;
-      border: 1px solid var(--border); display: block; margin: 0 auto;
+      border: 1px solid var(--border); display: block; margin: 0 auto; background: #050505;
     }
     .autopost-box {
       margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border);
     }
     .stat-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.9rem; }
+
+    /* BrandLive Mode Switch & Calendar */
+    .mode-switch { display: flex; gap: 0.45rem; margin-bottom: 1rem; flex-wrap: wrap; }
+    .mode-btn {
+      flex: 1; min-width: 130px; padding: 0.55rem 0.8rem; border-radius: 12px;
+      border: 1px solid var(--border); background: #080704; color: var(--muted);
+      font-weight: 700; font-size: 0.8rem; cursor: pointer; font-family: inherit;
+    }
+    .mode-btn.active {
+      background: linear-gradient(135deg, var(--gold), var(--gold-light));
+      color: #050505; border-color: transparent;
+    }
+    .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.65rem; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.3rem; text-align: center; }
+    .cal-dow { font-size: 0.7rem; color: var(--gold); font-weight: 700; padding: 0.25rem 0; }
+    .cal-day {
+      background: #080704; border: 1px solid var(--border); border-radius: 10px;
+      padding: 0.42rem 0.2rem; font-size: 0.78rem; color: var(--text); cursor: pointer;
+      position: relative; min-height: 36px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .cal-day.empty { background: transparent; border-color: transparent; cursor: default; }
+    .cal-day.selected { background: linear-gradient(135deg, var(--gold), var(--gold-light)); color: #050505; font-weight: 800; border-color: transparent; }
+    .cal-day.today { border-color: var(--gold-light); box-shadow: inset 0 0 0 1px var(--gold-light); }
+    .cal-dot {
+      width: 6px; height: 6px; border-radius: 50%; background: #22c55e; margin-top: 2px;
+    }
+    .cal-day.selected .cal-dot { background: #050505; }
   </style>
 </head>
 <body>
@@ -480,7 +507,7 @@
       </div>
     </section>
 
-    <!-- VIEW 9: BRANDLIVE AI DAILY POSTER & AUTO-POST HUB -->
+    <!-- VIEW 9: BRANDLIVE STUDIO (TEMPLATES + LOGO/PHOTO + CUSTOM UPLOAD + CALENDAR SCHEDULER) -->
     <section id="view-brandlive" class="view">
       <div class="card" style="margin-bottom:1.2rem;">
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.8rem;">
@@ -497,50 +524,103 @@
 
       <div class="grid-2" style="margin-bottom:1.2rem;">
         <div class="card">
-          <h3>BrandLive AI Daily Poster Studio</h3>
-          <div class="field">
-            <label for="blTopic">Poster Topic / Occasion</label>
-            <input id="blTopic" value="Rs 199 Starter Offer (2 Posters + QR Card)">
+          <h3>BrandLive Studio</h3>
+          <div class="mode-switch">
+            <button type="button" class="mode-btn active" id="blModeTplBtn">Template + Logo/Photo</button>
+            <button type="button" class="mode-btn" id="blModeCustomBtn">Upload My Own Poster</button>
           </div>
-          <div class="field">
-            <label for="blTheme">Poster Theme</label>
-            <select id="blTheme">
-              <option value="gold">Black &amp; Metallic Gold</option>
-              <option value="navy">Royal Navy &amp; Cyan</option>
-              <option value="emerald">Emerald &amp; Cream</option>
-              <option value="crimson">Crimson &amp; Gold</option>
-            </select>
+
+          <div id="blCustomWrap" style="display:none;">
+            <div class="field">
+              <label for="blCustomPosterFile">Upload Ready Poster (PNG / JPG / WebP)</label>
+              <input id="blCustomPosterFile" type="file" accept="image/png,image/jpeg,image/webp">
+            </div>
+            <p id="blCustomInfo" style="font-size:0.8rem;color:var(--gold-light);margin-top:0;">Select your own Canva/Photoshop poster to preview and schedule.</p>
           </div>
-          <div class="field"><label for="blHead">Headline</label><input id="blHead" value="GROW YOUR BUSINESS ON GOOGLE"></div>
-          <div class="field"><label for="blSub">Offer / Subtext</label><input id="blSub" value="2 Digital Posters + 1 QR Visiting Card @ Rs 199"></div>
-          <div class="field"><label for="blCta">CTA Badge</label><input id="blCta" value="WHATSAPP +91 8287876038"></div>
-          <div class="field"><label for="blCap">AI Caption &amp; Hashtags</label><textarea id="blCap" rows="2">Boost your local business online with JBAI Digital! #JBAIDigital #Gurugram</textarea></div>
-          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-            <button type="button" class="btn btn-gold" id="blAiBtn">AI Write Poster &amp; Caption</button>
-            <button type="button" class="btn btn-outline" id="blDlBtn">Download PNG</button>
+
+          <div id="blTplWrap">
+            <div class="grid-2">
+              <div class="field">
+                <label for="blTemplate">Poster Template</label>
+                <select id="blTemplate">
+                  <option value="luxury-split">1. Luxury Photo + Gold Scrim</option>
+                  <option value="offer-ribbon">2. Offer Corner Ribbon + Photo</option>
+                  <option value="spotlight">3. Spotlight Center Card</option>
+                  <option value="minimal-frame">4. Clean Agency Frame</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="blTheme">Color Theme</label>
+                <select id="blTheme">
+                  <option value="gold">Black &amp; Metallic Gold</option>
+                  <option value="navy">Royal Navy &amp; Cyan</option>
+                  <option value="emerald">Emerald &amp; Cream</option>
+                  <option value="crimson">Crimson &amp; Gold</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="field">
+                <label for="blLogoFile">Add Brand Logo</label>
+                <input id="blLogoFile" type="file" accept="image/png,image/jpeg,image/webp">
+              </div>
+              <div class="field">
+                <label for="blLogoPos">Logo Position</label>
+                <select id="blLogoPos">
+                  <option value="top-left">Top Left</option>
+                  <option value="top-center" selected>Top Center</option>
+                  <option value="top-right">Top Right</option>
+                  <option value="bottom-left">Bottom Left</option>
+                  <option value="bottom-right">Bottom Right</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="field">
+                <label for="blBgFile">Add Background / Product Photo</label>
+                <input id="blBgFile" type="file" accept="image/png,image/jpeg,image/webp">
+              </div>
+              <div class="field" style="display:flex;align-items:flex-end;gap:0.4rem;">
+                <button type="button" class="btn btn-outline" id="blClearMediaBtn" style="width:100%;padding:0.55rem 0.8rem;">Clear Logo &amp; Photo</button>
+              </div>
+            </div>
+
+            <div class="field"><label for="blTopic">Poster Topic (for AI Copy)</label><input id="blTopic" value="Rs 199 Starter Offer (2 Posters + QR Card)"></div>
+            <div class="field"><label for="blHead">Headline</label><input id="blHead" value="GROW YOUR BUSINESS ON GOOGLE"></div>
+            <div class="field"><label for="blSub">Offer / Subtext</label><input id="blSub" value="2 Digital Posters + 1 QR Visiting Card @ Rs 199"></div>
+            <div class="field"><label for="blCta">CTA Badge</label><input id="blCta" value="WHATSAPP +91 8287876038"></div>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.8rem;">
+              <button type="button" class="btn btn-gold" id="blAiBtn">AI Write Copy &amp; Caption</button>
+              <button type="button" class="btn btn-outline" id="blDlBtn">Download PNG</button>
+            </div>
           </div>
+
+          <div class="field"><label for="blCap">Post Caption &amp; Hashtags</label><textarea id="blCap" rows="2">Boost your local business online with JBAI Digital! #JBAIDigital #Gurugram</textarea></div>
         </div>
 
         <div class="card">
-          <h3>Live 1080&times;1080 Poster &amp; Schedule</h3>
+          <h3>Poster Preview &amp; Content Calendar</h3>
           <canvas id="blPosterCanvas" width="1080" height="1080" style="margin-bottom:0.9rem;"></canvas>
-          <div class="grid-2">
-            <div class="field">
-              <label for="blPlat">Quick Queue Platform</label>
-              <select id="blPlat">
-                <option value="instagram">Instagram</option>
-                <option value="facebook">Facebook Page</option>
-                <option value="linkedin">LinkedIn</option>
-                <option value="youtube">YouTube Community</option>
-                <option value="whatsapp">WhatsApp</option>
-              </select>
+
+          <div style="background:#080704;border:1px solid var(--border);border-radius:14px;padding:0.85rem;margin-bottom:0.85rem;">
+            <div class="cal-head">
+              <button type="button" class="btn btn-outline" id="blCalPrev" style="padding:0.25rem 0.65rem;font-size:0.75rem;">&lsaquo;</button>
+              <strong id="blCalTitle" style="color:var(--gold-pale);font-size:0.9rem;"></strong>
+              <button type="button" class="btn btn-outline" id="blCalNext" style="padding:0.25rem 0.65rem;font-size:0.75rem;">&rsaquo;</button>
             </div>
-            <div class="field"><label for="blDate">Schedule Date &amp; Time</label><input id="blDate" type="datetime-local"></div>
+            <div class="cal-grid" id="blCalGrid"></div>
+            <p id="blSelectedDateLabel" style="font-size:0.76rem;color:var(--gold-light);margin:0.55rem 0 0;text-align:center;"></p>
           </div>
-          <button type="button" class="btn btn-outline" id="blSchedBtn" style="width:100%;">Add to Quick Local Queue</button>
+
+          <div class="grid-2">
+            <div class="field"><label for="blDateOnly">Schedule Date</label><input id="blDateOnly" type="date"></div>
+            <div class="field"><label for="blTimeOnly">Schedule Time</label><input id="blTimeOnly" type="time" value="10:00"></div>
+          </div>
 
           <div class="autopost-box">
-            <h3 style="font-size:1rem;margin-bottom:0.5rem;">Server Auto-Post (Cloudinary + Meta)</h3>
+            <h3 style="font-size:1rem;margin-bottom:0.5rem;">Auto-Post to Facebook &amp; Instagram</h3>
             <div class="day-checks">
               <label class="day-chip"><input type="checkbox" id="blAutoFb" checked> Facebook Page</label>
               <label class="day-chip"><input type="checkbox" id="blAutoIg" checked> Instagram Business</label>
@@ -549,8 +629,26 @@
               <label for="blOwnerSecret">Owner Secret (APP_OWNER_SECRET)</label>
               <input id="blOwnerSecret" type="password" placeholder="Enter your APP_OWNER_SECRET">
             </div>
-            <button type="button" class="btn btn-wa" id="blAutoSchedBtn" style="width:100%;">Auto-Schedule (FB / IG)</button>
+            <button type="button" class="btn btn-wa" id="blAutoSchedBtn" style="width:100%;">Schedule Auto-Post (FB / IG)</button>
             <p id="blAutoStatus" style="margin-top:0.6rem;font-size:0.82rem;color:var(--gold-pale);"></p>
+          </div>
+
+          <div class="autopost-box">
+            <div class="grid-2">
+              <div class="field">
+                <label for="blPlat">Or Quick Local Queue</label>
+                <select id="blPlat">
+                  <option value="instagram">Instagram</option>
+                  <option value="facebook">Facebook Page</option>
+                  <option value="linkedin">LinkedIn</option>
+                  <option value="youtube">YouTube Community</option>
+                  <option value="whatsapp">WhatsApp</option>
+                </select>
+              </div>
+              <div class="field" style="display:flex;align-items:flex-end;">
+                <button type="button" class="btn btn-outline" id="blSchedBtn" style="width:100%;">Add Local Queue</button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -558,7 +656,7 @@
       <div class="grid-2">
         <div class="card">
           <h3>Server Auto-Post Schedule (Supabase)</h3>
-          <p style="color:var(--muted);font-size:0.82rem;margin-bottom:0.8rem;">Posts scheduled here are uploaded to Cloudinary and published automatically by the server cron job.</p>
+          <p style="color:var(--muted);font-size:0.82rem;margin-bottom:0.8rem;">Green dots on the calendar show dates with scheduled/published posts.</p>
           <div id="blServerPostsList"><p style="color:var(--muted);">Loading server schedule...</p></div>
         </div>
 
@@ -585,7 +683,7 @@
       <div class="grid-2">
         <div class="card">
           <h3>Add Client / Inquiry Lead</h3>
-          <p style="color:var(--muted);font-size:0.82rem;margin-bottom:0.9rem;">No WhatsApp API key needed &mdash; tapping Send WhatsApp opens WhatsApp directly with a ready follow-up message.</p>
+          <p style="color:var(--muted);font-size:0.82rem;margin-bottom:0.9rem;">No WhatsApp API key needed &mdash; tapping Send WA opens WhatsApp directly with a ready follow-up message.</p>
           <form id="crmForm">
             <div class="field"><label for="crmName">Client / Parent Name</label><input id="crmName" required placeholder="e.g. Anjali Sharma"></div>
             <div class="field"><label for="crmPhone">WhatsApp Number (with 91)</label><input id="crmPhone" required placeholder="e.g. 919876543210"></div>
@@ -1188,7 +1286,7 @@
         }
       });
 
-      // ================= VIEW 9: BRANDLIVE STUDIO & AUTO-POST HUB =================
+      // ================= VIEW 9: BRANDLIVE STUDIO (TEMPLATES + LOGO/PHOTO + CUSTOM UPLOAD + CALENDAR) =================
       if (!state.socialLinks) {
         state.socialLinks = { ig: '', fb: '', li: '', yt: '', wa: 'https://wa.me/918287876038' };
       }
@@ -1220,6 +1318,68 @@
         crimson: { bg1: '#23060c', bg2: '#58101c', accent: '#f6dc7a', light: '#fff1f2' }
       };
 
+      let blMode = 'template'; // 'template' | 'custom'
+      let blLogoImg = null;
+      let blBgImg = null;
+      let blCustomImg = null;
+
+      function loadFileToImg(file, cb) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => cb(img);
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      document.getElementById('blModeTplBtn').addEventListener('click', () => {
+        blMode = 'template';
+        document.getElementById('blModeTplBtn').classList.add('active');
+        document.getElementById('blModeCustomBtn').classList.remove('active');
+        document.getElementById('blTplWrap').style.display = 'block';
+        document.getElementById('blCustomWrap').style.display = 'none';
+        drawBlPoster();
+      });
+
+      document.getElementById('blModeCustomBtn').addEventListener('click', () => {
+        blMode = 'custom';
+        document.getElementById('blModeCustomBtn').classList.add('active');
+        document.getElementById('blModeTplBtn').classList.remove('active');
+        document.getElementById('blTplWrap').style.display = 'none';
+        document.getElementById('blCustomWrap').style.display = 'block';
+        drawBlPoster();
+      });
+
+      document.getElementById('blCustomPosterFile').addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0];
+        loadFileToImg(f, (img) => {
+          blCustomImg = img;
+          document.getElementById('blCustomInfo').textContent = 'Custom Poster Ready: ' + f.name;
+          drawBlPoster();
+          showToast('Custom poster loaded!');
+        });
+      });
+
+      document.getElementById('blLogoFile').addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0];
+        loadFileToImg(f, (img) => { blLogoImg = img; drawBlPoster(); showToast('Logo added!'); });
+      });
+
+      document.getElementById('blBgFile').addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0];
+        loadFileToImg(f, (img) => { blBgImg = img; drawBlPoster(); showToast('Photo added!'); });
+      });
+
+      document.getElementById('blClearMediaBtn').addEventListener('click', () => {
+        blLogoImg = null; blBgImg = null;
+        document.getElementById('blLogoFile').value = '';
+        document.getElementById('blBgFile').value = '';
+        drawBlPoster();
+        showToast('Cleared logo & photo.');
+      });
+
       function blWrap(text, x, y, maxW, lh) {
         const words = String(text || '').split(' ');
         let line = '', cy = y;
@@ -1235,33 +1395,113 @@
         return cy;
       }
 
+      function drawCoverImage(img, x, y, w, h) {
+        const ir = img.width / img.height;
+        const br = w / h;
+        let dw, dh, dx, dy;
+        if (ir > br) { dh = h; dw = h * ir; dx = x - (dw - w) / 2; dy = y; }
+        else { dw = w; dh = w / ir; dx = x; dy = y - (dh - h) / 2; }
+        blCtx.save();
+        blCtx.beginPath(); blCtx.rect(x, y, w, h); blCtx.clip();
+        blCtx.drawImage(img, dx, dy, dw, dh);
+        blCtx.restore();
+      }
+
+      function drawLogoPlacement(img, pos) {
+        if (!img) return;
+        const maxH = 120, maxW = 240;
+        const scale = Math.min(maxW / img.width, maxH / img.height, 1);
+        const w = img.width * scale, h = img.height * scale;
+        let x = 540 - w / 2, y = 70;
+        if (pos === 'top-left') { x = 70; y = 70; }
+        else if (pos === 'top-right') { x = 1010 - w; y = 70; }
+        else if (pos === 'bottom-left') { x = 70; y = 890 - h; }
+        else if (pos === 'bottom-right') { x = 1010 - w; y = 890 - h; }
+        blCtx.drawImage(img, x, y, w, h);
+      }
+
       function drawBlPoster() {
+        blCtx.clearRect(0, 0, 1080, 1080);
+
+        if (blMode === 'custom') {
+          blCtx.fillStyle = '#050505';
+          blCtx.fillRect(0, 0, 1080, 1080);
+          if (blCustomImg) {
+            const scale = Math.min(1080 / blCustomImg.width, 1080 / blCustomImg.height);
+            const w = blCustomImg.width * scale, h = blCustomImg.height * scale;
+            blCtx.drawImage(blCustomImg, (1080 - w) / 2, (1080 - h) / 2, w, h);
+          } else {
+            blCtx.fillStyle = '#d4af37'; blCtx.font = '700 34px Montserrat, sans-serif'; blCtx.textAlign = 'center';
+            blCtx.fillText('UPLOAD YOUR POSTER ON THE LEFT', 540, 540);
+          }
+          return;
+        }
+
+        const tpl = document.getElementById('blTemplate').value;
         const th = blThemes[document.getElementById('blTheme').value] || blThemes.gold;
+        const logoPos = document.getElementById('blLogoPos').value;
+
         const g = blCtx.createLinearGradient(0, 0, 1080, 1080);
         g.addColorStop(0, th.bg1); g.addColorStop(1, th.bg2);
         blCtx.fillStyle = g; blCtx.fillRect(0, 0, 1080, 1080);
+
+        if (blBgImg) {
+          if (tpl === 'luxury-split') {
+            drawCoverImage(blBgImg, 0, 0, 1080, 560);
+            const scrim = blCtx.createLinearGradient(0, 260, 0, 620);
+            scrim.addColorStop(0, 'rgba(5,5,5,0)');
+            scrim.addColorStop(1, th.bg1);
+            blCtx.fillStyle = scrim; blCtx.fillRect(0, 260, 1080, 360);
+          } else {
+            drawCoverImage(blBgImg, 0, 0, 1080, 1080);
+            blCtx.fillStyle = tpl === 'spotlight' ? 'rgba(5,5,5,0.72)' : 'rgba(5,5,5,0.58)';
+            blCtx.fillRect(0, 0, 1080, 1080);
+          }
+        }
+
         blCtx.strokeStyle = th.accent; blCtx.lineWidth = 8; blCtx.strokeRect(36, 36, 1008, 1008);
 
-        blCtx.fillStyle = th.accent; blCtx.font = '800 36px Montserrat, sans-serif'; blCtx.textAlign = 'center';
-        blCtx.fillText(state.memory.name || 'JBAI DIGITAL', 540, 140);
+        if (tpl === 'offer-ribbon') {
+          blCtx.save();
+          blCtx.fillStyle = th.accent;
+          blCtx.beginPath(); blCtx.moveTo(720, 36); blCtx.lineTo(1044, 36); blCtx.lineTo(1044, 360); blCtx.closePath(); blCtx.fill();
+          blCtx.translate(930, 150); blCtx.rotate(Math.PI / 4);
+          blCtx.fillStyle = '#050505'; blCtx.font = '800 32px Montserrat, sans-serif'; blCtx.textAlign = 'center';
+          blCtx.fillText('LIMITED OFFER', 0, 10);
+          blCtx.restore();
+        }
 
-        blCtx.fillStyle = th.light; blCtx.font = '800 64px Montserrat, sans-serif';
-        const afterH = blWrap(document.getElementById('blHead').value.toUpperCase(), 540, 320, 880, 78);
+        if (tpl === 'spotlight') {
+          blCtx.fillStyle = 'rgba(10, 8, 4, 0.78)';
+          blCtx.strokeStyle = th.accent; blCtx.lineWidth = 4;
+          blCtx.beginPath(); blCtx.roundRect(90, 220, 900, 620, 36); blCtx.fill(); blCtx.stroke();
+        }
 
-        blCtx.fillStyle = '#e5e7eb'; blCtx.font = '600 34px Inter, sans-serif';
-        blWrap(document.getElementById('blSub').value, 540, afterH + 90, 860, 46);
+        drawLogoPlacement(blLogoImg, logoPos);
+
+        blCtx.fillStyle = th.accent; blCtx.font = '800 32px Montserrat, sans-serif'; blCtx.textAlign = 'center';
+        if (!blLogoImg || logoPos !== 'top-center') {
+          blCtx.fillText(state.memory.name || 'JBAI DIGITAL', 540, 130);
+        }
+
+        const headY = tpl === 'luxury-split' && blBgImg ? 470 : 340;
+        blCtx.fillStyle = th.light; blCtx.font = '800 62px Montserrat, sans-serif';
+        const afterH = blWrap(document.getElementById('blHead').value.toUpperCase(), 540, headY, 860, 74);
+
+        blCtx.fillStyle = '#e5e7eb'; blCtx.font = '600 32px Inter, sans-serif';
+        blWrap(document.getElementById('blSub').value, 540, afterH + 78, 840, 44);
 
         blCtx.fillStyle = th.accent;
-        blCtx.beginPath(); blCtx.roundRect(220, 720, 640, 88, 44); blCtx.fill();
-        blCtx.fillStyle = '#050505'; blCtx.font = '800 30px Montserrat, sans-serif';
-        blCtx.fillText(document.getElementById('blCta').value.toUpperCase(), 540, 775);
+        blCtx.beginPath(); blCtx.roundRect(220, 735, 640, 84, 42); blCtx.fill();
+        blCtx.fillStyle = '#050505'; blCtx.font = '800 29px Montserrat, sans-serif';
+        blCtx.fillText(document.getElementById('blCta').value.toUpperCase(), 540, 787);
 
-        blCtx.fillStyle = 'rgba(0,0,0,0.55)'; blCtx.fillRect(40, 910, 1000, 130);
-        blCtx.fillStyle = th.light; blCtx.font = '700 30px Inter, sans-serif';
+        blCtx.fillStyle = 'rgba(0,0,0,0.65)'; blCtx.fillRect(40, 910, 1000, 130);
+        blCtx.fillStyle = th.light; blCtx.font = '700 28px Inter, sans-serif';
         blCtx.fillText((state.memory.phone || '+91 8287876038') + '  •  ' + (state.memory.city || 'Sector 67, Gurugram'), 540, 985);
       }
 
-      ['blTheme', 'blHead', 'blSub', 'blCta'].forEach((id) => {
+      ['blTemplate', 'blTheme', 'blLogoPos', 'blHead', 'blSub', 'blCta'].forEach((id) => {
         document.getElementById(id).addEventListener('input', drawBlPoster);
         document.getElementById(id).addEventListener('change', drawBlPoster);
       });
@@ -1306,6 +1546,48 @@
         showToast('Poster PNG downloaded!');
       });
 
+      // Interactive Visual Calendar
+      let calDate = new Date();
+      let selectedCalIso = todayDateStr;
+      let serverScheduledDates = new Set();
+      document.getElementById('blDateOnly').value = selectedCalIso;
+
+      function renderCalendar() {
+        const y = calDate.getFullYear(), m = calDate.getMonth();
+        const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+        document.getElementById('blCalTitle').textContent = `${monthNames[m]} ${y}`;
+        document.getElementById('blSelectedDateLabel').textContent = `Selected Date: ${selectedCalIso}`;
+
+        const firstDay = new Date(y, m, 1).getDay();
+        const daysInMonth = new Date(y, m + 1, 0).getDate();
+        const dows = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+        let html = dows.map((d) => `<div class="cal-dow">${d}</div>`).join('');
+        for (let i = 0; i < firstDay; i++) html += '<div class="cal-day empty"></div>';
+        for (let d = 1; d <= daysInMonth; d++) {
+          const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          const isSel = iso === selectedCalIso ? 'selected' : '';
+          const isToday = iso === todayDateStr ? 'today' : '';
+          const hasPost = serverScheduledDates.has(iso) || state.blQueue.some((q) => String(q.when || '').startsWith(iso));
+          html += `<button type="button" class="cal-day ${isSel} ${isToday}" data-cal-iso="${iso}">${d}${hasPost ? '<span class="cal-dot"></span>' : ''}</button>`;
+        }
+        const grid = document.getElementById('blCalGrid');
+        grid.innerHTML = html;
+        grid.querySelectorAll('[data-cal-iso]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            selectedCalIso = btn.dataset.calIso;
+            document.getElementById('blDateOnly').value = selectedCalIso;
+            renderCalendar();
+          });
+        });
+      }
+
+      document.getElementById('blCalPrev').addEventListener('click', () => { calDate.setMonth(calDate.getMonth() - 1); renderCalendar(); });
+      document.getElementById('blCalNext').addEventListener('click', () => { calDate.setMonth(calDate.getMonth() + 1); renderCalendar(); });
+      document.getElementById('blDateOnly').addEventListener('change', (e) => {
+        if (e.target.value) { selectedCalIso = e.target.value; renderCalendar(); }
+      });
+      renderCalendar();
+
       function renderBlQueue() {
         document.getElementById('blQueueCount').textContent = state.blQueue.length;
         const list = document.getElementById('blQueueList');
@@ -1330,7 +1612,7 @@
         list.querySelectorAll('[data-del-bl]').forEach((b) => {
           b.addEventListener('click', () => {
             state.blQueue = state.blQueue.filter((x) => x.id !== Number(b.dataset.delBl));
-            save(); renderBlQueue();
+            save(); renderBlQueue(); renderCalendar();
           });
         });
       }
@@ -1338,14 +1620,16 @@
 
       document.getElementById('blSchedBtn').addEventListener('click', () => {
         const plat = document.getElementById('blPlat').value;
-        const when = document.getElementById('blDate').value || 'Today';
+        const dVal = document.getElementById('blDateOnly').value || todayDateStr;
+        const tVal = document.getElementById('blTimeOnly').value || '10:00';
+        const when = `${dVal} ${tVal}`;
         state.blQueue.unshift({
           id: Date.now(),
           plat, when,
-          head: clean(document.getElementById('blHead').value, 80),
+          head: clean(document.getElementById('blHead').value, 80) || 'Custom Poster',
           cap: clean(document.getElementById('blCap').value, 240)
         });
-        save(); renderBlQueue();
+        save(); renderBlQueue(); renderCalendar();
         showToast('Added to ' + plat + ' local queue!');
       });
 
@@ -1358,6 +1642,12 @@
           const data = await resp.json();
           const conn = Array.isArray(data.connected) ? data.connected : [];
           const sched = Array.isArray(data.scheduled) ? data.scheduled : [];
+
+          serverScheduledDates = new Set();
+          sched.forEach((p) => {
+            if (p.scheduled_at) serverScheduledDates.add(new Date(p.scheduled_at).toISOString().slice(0, 10));
+          });
+          renderCalendar();
 
           if (conn.length) {
             badge.innerHTML = conn.map((c) => `<span class="pill pill-ok" style="margin-right:0.35rem;">${esc(c.platform.toUpperCase())}: ${esc(c.account_name)}</span>`).join('');
@@ -1398,11 +1688,16 @@
         if (document.getElementById('blAutoFb').checked) platforms.push('facebook');
         if (document.getElementById('blAutoIg').checked) platforms.push('instagram');
 
+        if (blMode === 'custom' && !blCustomImg) {
+          showToast('Please upload your poster image first.');
+          return;
+        }
         if (!secret) { showToast('Enter your APP_OWNER_SECRET.'); return; }
         if (!platforms.length) { showToast('Select Facebook or Instagram.'); return; }
 
-        const dateVal = document.getElementById('blDate').value;
-        const scheduledAt = dateVal ? new Date(dateVal).toISOString() : new Date().toISOString();
+        const dVal = document.getElementById('blDateOnly').value || todayDateStr;
+        const tVal = document.getElementById('blTimeOnly').value || '10:00';
+        const scheduledAt = new Date(`${dVal}T${tVal}`).toISOString();
         const caption = clean(document.getElementById('blCap').value, 1500);
         const imageDataUri = blCanvas.toDataURL('image/jpeg', 0.9);
 
@@ -1424,7 +1719,7 @@
           });
           const data = await resp.json();
           if (resp.ok && data.ok) {
-            statusEl.textContent = 'Scheduled on server! Auto-publisher will post at the selected time.';
+            statusEl.textContent = `Scheduled for ${dVal} at ${tVal}! Auto-publisher will post automatically.`;
             showToast('Auto-post scheduled!');
             loadSocialStatus();
           } else {
