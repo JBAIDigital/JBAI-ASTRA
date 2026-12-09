@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>JBAI Astra | Personal Voice, Memory &amp; Task AI Assistant</title>
   <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
@@ -694,7 +695,7 @@
             <a class="btn btn-gold" href="https://celadon-lamington-2eebd5.netlify.app/" target="_blank" rel="noopener noreferrer">Open Full View &#8599;</a>
           </div>
         </div>
-        <iframe id="frame-jbdc-studio" class="astra-embed" data-src="https://celadon-lamington-2eebd5.netlify.app/" title="JBDC Studio Manager" allow="clipboard-read; clipboard-write"></iframe>
+        <iframe id="frame-jbdc-studio" class="astra-embed" data-src="https://celadon-lamington-2eebd5.netlify.app/" title="JBDC Studio Manager" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" referrerpolicy="strict-origin-when-cross-origin" allow="clipboard-read; clipboard-write"></iframe>
       </div>
     </section>
 
@@ -711,7 +712,7 @@
             <a class="btn btn-gold" href="https://jbdcattendhtml.vercel.app/" target="_blank" rel="noopener noreferrer">Open Full View &#8599;</a>
           </div>
         </div>
-        <iframe id="frame-jbdc-attend" class="astra-embed" data-src="https://jbdcattendhtml.vercel.app/" title="StudioTrack Attendance" allow="clipboard-read; clipboard-write"></iframe>
+        <iframe id="frame-jbdc-attend" class="astra-embed" data-src="https://jbdcattendhtml.vercel.app/" title="StudioTrack Attendance" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" referrerpolicy="strict-origin-when-cross-origin" allow="clipboard-read; clipboard-write"></iframe>
       </div>
     </section>
 
@@ -728,7 +729,7 @@
             <a class="btn btn-gold" href="https://jbdcerp-1.vercel.app/" target="_blank" rel="noopener noreferrer">Open Full View &#8599;</a>
           </div>
         </div>
-        <iframe id="frame-jbdc-erp" class="astra-embed" data-src="https://jbdcerp-1.vercel.app/" title="JBDC CloudERP" allow="clipboard-read; clipboard-write"></iframe>
+        <iframe id="frame-jbdc-erp" class="astra-embed" data-src="https://jbdcerp-1.vercel.app/" title="JBDC CloudERP" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" referrerpolicy="strict-origin-when-cross-origin" allow="clipboard-read; clipboard-write"></iframe>
       </div>
     </section>
 
@@ -745,7 +746,7 @@
             <a class="btn btn-gold" href="https://leafy-otter-9721e5.netlify.app/" target="_blank" rel="noopener noreferrer">Open Full View &#8599;</a>
           </div>
         </div>
-        <iframe id="frame-jbdm-hub" class="astra-embed" data-src="https://leafy-otter-9721e5.netlify.app/" title="JBAI Digital Hub" allow="clipboard-read; clipboard-write"></iframe>
+        <iframe id="frame-jbdm-hub" class="astra-embed" data-src="https://leafy-otter-9721e5.netlify.app/" title="JBAI Digital Hub" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" referrerpolicy="strict-origin-when-cross-origin" allow="clipboard-read; clipboard-write"></iframe>
       </div>
     </section>
 
@@ -1037,7 +1038,7 @@
             <a class="btn btn-gold" href="https://mysa-ai-jb-assistant-166507.onhercules.app/whatsapp" target="_blank" rel="noopener noreferrer">Open Full View &#8599;</a>
           </div>
         </div>
-        <iframe id="frame-crm-wa" class="astra-embed" data-src="https://mysa-ai-jb-assistant-166507.onhercules.app/whatsapp" title="Mysa AI JB WhatsApp Assistant" allow="clipboard-read; clipboard-write"></iframe>
+        <iframe id="frame-crm-wa" class="astra-embed" data-src="https://mysa-ai-jb-assistant-166507.onhercules.app/whatsapp" title="Mysa AI JB WhatsApp Assistant" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" referrerpolicy="strict-origin-when-cross-origin" allow="clipboard-read; clipboard-write"></iframe>
       </div>
 
       <div class="grid-2">
@@ -1206,8 +1207,33 @@
       'use strict';
       const STORE = 'jbai_astra_v4';
       const API_BASE = (window.location.hostname === 'jbai-astra-1.onrender.com') ? '' : 'https://jbai-astra-1.onrender.com';
+      const SESSION_SEC_KEY = 'jbai_astra_owner_sec';
       function esc(s) {
-        return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+      function getOwnerSecret() {
+        try { return sessionStorage.getItem(SESSION_SEC_KEY) || ''; } catch (e) { return ''; }
+      }
+      function setOwnerSecret(sec) {
+        const v = String(sec || '').trim();
+        try {
+          if (v) sessionStorage.setItem(SESSION_SEC_KEY, v);
+          else sessionStorage.removeItem(SESSION_SEC_KEY);
+        } catch (e) {}
+        ['updSecret', 'blOwnerSecret'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el && el.value.trim() !== v) el.value = v;
+        });
+      }
+      function buildApiHeaders(extraSecret) {
+        const h = {
+          'Content-Type': 'application/json',
+          'x-req-ts': String(Date.now()),
+          'x-req-nonce': makeNonce()
+        };
+        const sec = String(extraSecret || getOwnerSecret() || '').trim();
+        if (sec) h['x-owner-secret'] = sec;
+        return h;
       }
       function clean(s, max) {
         return String(s == null ? '' : s).slice(0, max || 200).replace(/\{\{|\}\}|\$\{|<script/gi, '').trim();
@@ -1645,7 +1671,7 @@
             const payloadMsg = `${cfg.promptRule}\n\n${buildAstraContext()}\n\nUser message: ${text}`;
             const resp = await fetch(API_BASE + '/api/chat', {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: buildApiHeaders(),
               body: JSON.stringify({
                 message: payloadMsg,
                 language: state.voiceLang,
@@ -1653,8 +1679,14 @@
               }),
               signal: ctrl.signal
             });
-            const data = await resp.json();
-            reply = (data && data.reply) ? data.reply : (data.error || 'Could not reach Gemini API.');
+            if (resp.status === 401 || resp.status === 403) {
+              reply = 'Owner Secret required — enter APP_OWNER_SECRET in Office -> Update App.';
+            } else if (resp.status === 429) {
+              reply = 'Rate limit reached — please wait a few seconds and try again.';
+            } else {
+              const data = await resp.json();
+              reply = (data && data.reply) ? data.reply : (data.error || 'Could not reach Gemini API.');
+            }
           } catch (err) {
             reply = API_BASE
               ? 'Preview mode cannot reach backend API — push via Office -> Update App and test on jbai-astra-1.onrender.com.'
@@ -2002,7 +2034,7 @@
         try {
           const resp = await fetch(API_BASE + '/api/chat', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: buildApiHeaders(),
             body: JSON.stringify({ message: prompt, memory: state.memoryOn ? state.memory : {} }),
             signal: ctrl.signal
           });
@@ -2039,6 +2071,7 @@
         const statusEl = document.getElementById('updStatus');
 
         if (!secret) { showToast('Enter your APP_OWNER_SECRET.'); return; }
+        setOwnerSecret(secret);
         if (!code || code.length < 100 || !code.includes('</html>')) {
           showToast('Paste valid complete HTML code.');
           return;
@@ -2051,12 +2084,7 @@
         try {
           const resp = await fetch(API_BASE + '/api/update-github', {
             method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-owner-secret': secret,
-              'x-req-ts': String(Date.now()),
-              'x-req-nonce': makeNonce()
-            },
+headers: buildApiHeaders(secret),
             body: JSON.stringify({ content: code, message: msg }),
             signal: ctrl.signal
           });
@@ -2113,8 +2141,18 @@
       let blBgImg = null;
       let blCustomImg = null;
 
+      const ALLOWED_IMG_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+      const MAX_IMG_BYTES = 5 * 1024 * 1024;
       function loadFileToImg(file, cb) {
         if (!file) return;
+        if (!ALLOWED_IMG_TYPES.includes(file.type)) {
+          showToast('Only PNG, JPG, or WebP images allowed.');
+          return;
+        }
+        if (file.size > MAX_IMG_BYTES) {
+          showToast('Image too large (max 5 MB).');
+          return;
+        }
         const reader = new FileReader();
         reader.onload = (ev) => {
           const img = new Image();
@@ -2305,7 +2343,7 @@
         try {
           const resp = await fetch(API_BASE + '/api/chat', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: buildApiHeaders(),
             body: JSON.stringify({
               message: `Write a short poster headline (max 5 words), subtext (max 10 words), and 2-line Instagram caption with 3 hashtags for "${topic}". Format strictly as: HEADLINE | SUBTEXT | CAPTION`,
               memory: state.memoryOn ? state.memory : {}
@@ -2428,7 +2466,12 @@
         const badge = document.getElementById('blConnBadge');
         const list = document.getElementById('blServerPostsList');
         try {
-          const resp = await fetch(API_BASE + '/api/social-status');
+          const resp = await fetch(API_BASE + '/api/social-status', { headers: buildApiHeaders() });
+          if (resp.status === 401 || resp.status === 403) {
+            badge.innerHTML = '<span class="pill">Locked &mdash; Enter APP_OWNER_SECRET below to view accounts</span>';
+            list.innerHTML = '<p style="color:var(--muted);">Enter your APP_OWNER_SECRET to load private auto-post schedule.</p>';
+            return;
+          }
           const data = await resp.json();
           const conn = Array.isArray(data.connected) ? data.connected : [];
           const sched = Array.isArray(data.scheduled) ? data.scheduled : [];
@@ -2465,7 +2508,13 @@
       }
 
       document.getElementById('blRefreshStatusBtn').addEventListener('click', () => {
-        loadSocialStatus();
+        ['updSecret', 'blOwnerSecret'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (getOwnerSecret()) el.value = getOwnerSecret();
+        el.addEventListener('change', () => setOwnerSecret(el.value));
+      });
+      loadSocialStatus();
         showToast('Refreshed social status!');
       });
 
@@ -2483,6 +2532,7 @@
           return;
         }
         if (!secret) { showToast('Enter your APP_OWNER_SECRET.'); return; }
+        setOwnerSecret(secret);
         if (!platforms.length) { showToast('Select Facebook or Instagram.'); return; }
 
         const dVal = document.getElementById('blDateOnly').value || todayDateStr;
@@ -2498,12 +2548,7 @@
         try {
           const resp = await fetch(API_BASE + '/api/auto-schedule', {
             method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-owner-secret': secret,
-              'x-req-ts': String(Date.now()),
-              'x-req-nonce': makeNonce()
-            },
+headers: buildApiHeaders(secret),
             body: JSON.stringify({ imageDataUri, caption, platforms, scheduledAt }),
             signal: ctrl.signal
           });
