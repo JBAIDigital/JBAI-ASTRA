@@ -101,6 +101,32 @@
       box-shadow: var(--glow), inset 0 1px 0 rgba(233, 213, 255, 0.18);
     }
 
+    /* Reports Charts & KPI Cards */
+    .kpi-grid {
+      display: grid; gap: 0.85rem; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      margin-bottom: 1rem;
+    }
+    .kpi-box {
+      background: rgba(6, 4, 12, 0.82); border: 1px solid var(--border);
+      border-radius: 14px; padding: 0.85rem 1rem;
+      box-shadow: 0 0 16px rgba(192, 132, 252, 0.14);
+    }
+    .kpi-label { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 1.25rem; font-weight: 800; color: var(--gold-pale); font-family: 'Montserrat', sans-serif; margin-top: 0.2rem; }
+    .prog-track {
+      height: 10px; border-radius: 999px; background: rgba(192, 132, 252, 0.14);
+      border: 1px solid var(--border); overflow: hidden; margin-top: 0.55rem;
+    }
+    .prog-fill {
+      height: 100%; width: 0%; background: linear-gradient(90deg, #9333ea, #e9d5ff);
+      box-shadow: 0 0 14px rgba(192, 132, 252, 0.75); transition: width 0.4s ease;
+    }
+    .rep-chart-canvas {
+      width: 100%; height: 260px; display: block;
+      background: rgba(6, 4, 12, 0.85); border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
     /* Embedded Apps Frame */
     .embed-head {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
@@ -205,6 +231,7 @@
     }
     .msg {
       max-width: 85%; padding: 0.65rem 0.9rem; border-radius: 14px; font-size: 0.88rem;
+      white-space: pre-wrap;
     }
     .msg-user {
       align-self: flex-end;
@@ -442,6 +469,8 @@
             <button type="button" class="tab-btn" data-view="jbdm-hub">&bull; JBAI Digital Hub (QR)</button>
           </div>
         </div>
+
+        <button type="button" class="tab-btn" data-view="reports">&bull; Reports</button>
       </div>
     </div>
   </header>
@@ -484,6 +513,8 @@
         <button type="button" class="tab-btn" data-view="jbdm-hub">&bull; JBAI Digital Hub (QR)</button>
       </div>
     </details>
+
+    <button type="button" class="tab-btn" data-view="reports">&bull; Reports</button>
   </aside>
 
   <main class="container">
@@ -514,24 +545,34 @@
             <button type="button" class="orb-core" id="micBtn" aria-label="Tap to Speak">ASTRA</button>
           </div>
           <h2 style="font-size:1.25rem;margin-bottom:0.25rem;">Tap Orb or Type to Talk</h2>
-          <p id="voiceStatus" style="color:var(--muted);font-size:0.84rem;margin-bottom:0.8rem;">Ready &mdash; Hindi &amp; English Voice Active</p>
-          <div class="field" style="max-width:240px;margin:0 auto 0.85rem;">
-            <label for="voiceLangSel">Voice Language (Mic + Speaker)</label>
+          <p id="voiceStatus" style="color:var(--muted);font-size:0.84rem;margin-bottom:0.8rem;">Ready &mdash; Pure Multi-Language Voice Active</p>
+          <div class="field" style="max-width:270px;margin:0 auto 0.85rem;">
+            <label for="voiceLangSel">AI Talk Language (Mic + Speaker + Reply)</label>
             <select id="voiceLangSel">
+              <option value="hi-IN">Pure Hindi (&#2358;&#2369;&#2342;&#2381;&#2343; &#2361;&#2367;&#2306;&#2342;&#2368;)</option>
+              <option value="hinglish">Hinglish (Hindi + English)</option>
               <option value="en-IN">English (India)</option>
-              <option value="hi-IN">Hindi / Hinglish (&#2361;&#2367;&#2344;&#2381;&#2342;&#2368;)</option>
+              <option value="en-US">English (US)</option>
+              <option value="pa-IN">Punjabi (&#2602;&#2672;&#2588;&#2622;&#2604;&#2624;)</option>
+              <option value="zh-CN">Chinese Mandarin (&#20013;&#25991;)</option>
+              <option value="ja-JP">Japanese (&#26085;&#26412;&#35486;)</option>
+              <option value="ar-SA">Arabic (&#1575;&#1604;&#1593;&#1585;&#1576;&#1610;&#1577;)</option>
+              <option value="fr-FR">French (Fran&ccedil;ais)</option>
+              <option value="es-ES">Spanish (Espa&ntilde;ol)</option>
+              <option value="de-DE">German (Deutsch)</option>
             </select>
           </div>
           <div style="display:flex;gap:0.5rem;justify-content:center;flex-wrap:wrap;">
             <button type="button" class="btn btn-gold" id="talkBtn">Start Voice Mic</button>
             <button type="button" class="btn btn-outline" id="muteBtn">Voice: ON</button>
+            <button type="button" class="btn btn-outline" id="stopSpeakBtn">Stop</button>
           </div>
         </div>
 
         <div class="card">
           <div class="chat-box" id="chatBox"></div>
           <form id="chatForm" style="display:flex;gap:0.5rem;">
-            <input id="chatInput" placeholder="Ask Astra in Hindi or English..." required>
+            <input id="chatInput" placeholder="Ask Astra anything — world knowledge, coding, business, JBDC..." required>
             <button type="submit" class="btn btn-gold">Send</button>
           </form>
         </div>
@@ -1045,6 +1086,107 @@
         </div>
       </div>
     </section>
+
+    <!-- VIEW: REPORTS (MONTHLY PROJECTS, INCOME, YEAR-END TARGET & DUAL FLOW CHARTS - LAST TAB) -->
+    <section id="view-reports" class="view">
+      <div class="card" style="margin-bottom:1.2rem;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:0.85rem;margin-bottom:1rem;">
+          <div>
+            <h3 style="margin-bottom:0.2rem;">Monthly Revenue &amp; Year-End Target Report</h3>
+            <p style="margin:0;color:var(--muted);font-size:0.82rem;">Track every project, location, monthly income, and cumulative progress toward your Year-End Target.</p>
+          </div>
+          <div style="display:flex;gap:0.6rem;flex-wrap:wrap;align-items:flex-end;">
+            <div class="field" style="margin:0;min-width:110px;">
+              <label for="repYearFilter">Year</label>
+              <select id="repYearFilter">
+                <option value="2026" selected>2026</option>
+                <option value="2025">2025</option>
+                <option value="2027">2027</option>
+              </select>
+            </div>
+            <div class="field" style="margin:0;min-width:170px;">
+              <label for="repYearTarget">Year-End Target (&#8377;)</label>
+              <input id="repYearTarget" type="number" min="0" step="1000" value="1200000">
+            </div>
+            <button type="button" class="btn btn-gold" id="repSaveTargetBtn">Save Target</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <div class="kpi-label">Total Projects (<span id="repYearLbl1">2026</span>)</div>
+            <div class="kpi-val" id="repKpiCount">0</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Total Earned YTD</div>
+            <div class="kpi-val" id="repKpiTotal">&#8377;0</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Year-End Target</div>
+            <div class="kpi-val" id="repKpiTarget">&#8377;12,00,000</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Target Progress</div>
+            <div class="kpi-val" id="repKpiPct">0%</div>
+            <div class="prog-track"><div class="prog-fill" id="repTargetBar"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:1.2rem;">
+        <div class="card">
+          <h3>Monthly Progress Flow Chart</h3>
+          <p style="color:var(--muted);font-size:0.8rem;margin-bottom:0.75rem;">Month-by-month income (Jan &ndash; Dec) showing how much you went up or down each month.</p>
+          <canvas id="repMonthlyChart" class="rep-chart-canvas"></canvas>
+        </div>
+        <div class="card">
+          <h3>Total Cumulative vs Target Flow Chart</h3>
+          <p style="color:var(--muted);font-size:0.8rem;margin-bottom:0.75rem;">Running total earned up to each month compared against your Year-End Target line.</p>
+          <canvas id="repTotalChart" class="rep-chart-canvas"></canvas>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Add Completed Project &amp; Income</h3>
+          <form id="repProjForm">
+            <div class="field"><label for="repProjName">Project Name</label><input id="repProjName" required placeholder="e.g. Project 1 - XYZ Website"></div>
+            <div class="field"><label for="repProjLoc">Location / Client Area</label><input id="repProjLoc" required placeholder="e.g. ABCD Location, Gurugram"></div>
+            <div class="grid-2">
+              <div class="field"><label for="repProjMonth">Month</label><input id="repProjMonth" type="month" required value="2026-12"></div>
+              <div class="field"><label for="repProjAmt">Amount Earned (&#8377;)</label><input id="repProjAmt" type="number" min="0" step="100" required placeholder="e.g. 10000"></div>
+            </div>
+            <div class="field"><label for="repProjNotes">Work Details (Optional)</label><input id="repProjNotes" placeholder="e.g. Website + 2 Posters + QR Card"></div>
+            <button type="submit" class="btn btn-gold">Add Project to Report</button>
+          </form>
+
+          <h3 style="margin-top:1.3rem;margin-bottom:0.55rem;font-size:1rem;">Month-by-Month Summary</h3>
+          <div id="repMonthSummary"></div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.8rem;">
+            <h3 style="margin:0;">Projects Ledger (<span id="repProjCount">0</span>)</h3>
+            <select id="repMonthFilter" style="width:auto;padding:0.35rem 0.7rem;font-size:0.8rem;">
+              <option value="ALL">All Months</option>
+              <option value="01">January</option>
+              <option value="02">February</option>
+              <option value="03">March</option>
+              <option value="04">April</option>
+              <option value="05">May</option>
+              <option value="06">June</option>
+              <option value="07">July</option>
+              <option value="08">August</option>
+              <option value="09">September</option>
+              <option value="10">October</option>
+              <option value="11">November</option>
+              <option value="12">December</option>
+            </select>
+          </div>
+          <div id="repProjList"></div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <div class="modal-bg" id="delModal" role="dialog" aria-modal="true">
@@ -1063,6 +1205,7 @@
     (function () {
       'use strict';
       const STORE = 'jbai_astra_v4';
+      const API_BASE = (window.location.hostname === 'jbai-astra-1.onrender.com') ? '' : 'https://jbai-astra-1.onrender.com';
       function esc(s) {
         return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       }
@@ -1171,21 +1314,21 @@
       let state = {
         memoryOn: true,
         voiceOn: true,
-        voiceLang: 'en-IN',
+        voiceLang: 'hi-IN',
         memory: { name: 'CEO, JBAI Digital', niche: 'AI Websites, SEO & Dance Academy', phone: '+91 8287876038', city: 'Sector 67, Gurugram' },
         tasks: [
           { id: 1, title: 'Submit JBAI Digital sitemap to Google Search Console', due: 'Today' },
           { id: 2, title: 'Share Rs 199 Starter Offer on WhatsApp', due: 'Today 6:00 PM' }
         ],
         chat: [
-          { role: 'ai', text: 'Hello CEO! I am JBAI Astra. Tap the orb or type a command in Hindi or English.' }
+          { role: 'ai', text: 'नमस्ते CEO! मैं JBAI Astra हूँ। आप मुझसे JBDC, JB Digital Marketing या दुनिया के किसी भी विषय (जैसे ChatGPT/Gemini) पर कुछ भी पूछ सकते हैं।' }
         ]
       };
       try {
         const raw = localStorage.getItem(STORE);
         if (raw) state = JSON.parse(raw);
       } catch (e) {}
-      if (!state.voiceLang) state.voiceLang = 'en-IN';
+      if (!state.voiceLang) state.voiceLang = 'hi-IN';
       function save() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {} }
 
       // Mobile Left 3-Line Drawer
@@ -1236,6 +1379,7 @@
           document.querySelectorAll('.nav-group').forEach((g) => g.classList.remove('open'));
           closeMobMenu();
           if (target === 'brandlive') loadSocialStatus();
+          if (target === 'reports') renderReports();
         });
       });
 
@@ -1251,31 +1395,215 @@
         });
       });
 
-      // Voice Language & Synthesis (Hindi + English)
+      // ================= PURE MULTI-LANGUAGE VOICE & ALL-PURPOSE AI ENGINE =================
+      const LANG_CONFIG = {
+        'hi-IN': {
+          label: 'Pure Hindi (शुद्ध हिंदी)',
+          recLang: 'hi-IN',
+          ttsLang: 'hi-IN',
+          placeholder: 'शुद्ध हिंदी में कुछ भी पूछें — JBDC, बिज़नेस, पढ़ाई, टेक्नोलॉजी या कोई भी सवाल...',
+          promptRule: 'IMPORTANT: Reply ONLY in pure, natural, everyday spoken Hindi using Devanagari script (शुद्ध और स्वाभाविक हिंदी). Do NOT mix random English sentences or South Indian words. Keep it clear and conversational.'
+        },
+        'hinglish': {
+          label: 'Hinglish (Hindi + English)',
+          recLang: 'hi-IN',
+          ttsLang: 'en-IN',
+          placeholder: 'Hinglish mein kuch bhi poochhein (e.g. AI kaise kaam karta hai, ya kal ka schedule)...',
+          promptRule: 'IMPORTANT: Reply ONLY in natural, clear Hinglish (Hindi + English in Roman script, as spoken in Delhi/Gurugram). Do NOT use Devanagari script.'
+        },
+        'en-IN': {
+          label: 'English (India)',
+          recLang: 'en-IN',
+          ttsLang: 'en-IN',
+          placeholder: 'Ask Astra anything — general knowledge, coding, business, JBDC...',
+          promptRule: 'IMPORTANT: Reply ONLY in clear, natural English.'
+        },
+        'en-US': {
+          label: 'English (US)',
+          recLang: 'en-US',
+          ttsLang: 'en-US',
+          placeholder: 'Ask Astra anything in US English...',
+          promptRule: 'IMPORTANT: Reply ONLY in clear, natural US English.'
+        },
+        'pa-IN': {
+          label: 'Punjabi (ਪੰਜਾਬੀ)',
+          recLang: 'pa-IN',
+          ttsLang: 'pa-IN',
+          placeholder: 'ਪੰਜਾਬੀ ਵਿੱਚ ਕੁਝ ਵੀ ਪੁੱਛੋ...',
+          promptRule: 'IMPORTANT: Reply ONLY in pure, natural Punjabi using Gurmukhi script (ਪੰਜਾਬੀ).'
+        },
+        'zh-CN': {
+          label: 'Chinese Mandarin (中文)',
+          recLang: 'zh-CN',
+          ttsLang: 'zh-CN',
+          placeholder: '请用中文向 Astra 提问任何问题...',
+          promptRule: 'IMPORTANT: Reply ONLY in pure, natural Simplified Chinese (简体中文). Do not mix English unless it is a brand name.'
+        },
+        'ja-JP': {
+          label: 'Japanese (日本語)',
+          recLang: 'ja-JP',
+          ttsLang: 'ja-JP',
+          placeholder: '日本語で Astra に何でも質問してください...',
+          promptRule: 'IMPORTANT: Reply ONLY in pure, natural Japanese (日本語).'
+        },
+        'ar-SA': {
+          label: 'Arabic (العربية)',
+          recLang: 'ar-SA',
+          ttsLang: 'ar-SA',
+          placeholder: 'اسأل أسترا أي شيء باللغة العربية...',
+          promptRule: 'IMPORTANT: Reply ONLY in pure, natural Arabic (العربية).'
+        },
+        'fr-FR': {
+          label: 'French (Français)',
+          recLang: 'fr-FR',
+          ttsLang: 'fr-FR',
+          placeholder: 'Demandez n\'importe quoi à Astra en français...',
+          promptRule: 'IMPORTANT: Reply ONLY in pure, natural French (Français).'
+        },
+        'es-ES': {
+          label: 'Spanish (Español)',
+          recLang: 'es-ES',
+          ttsLang: 'es-ES',
+          placeholder: 'Pregunta cualquier cosa a Astra en español...',
+          promptRule: 'IMPORTANT: Reply ONLY in pure, natural Spanish (Español).'
+        },
+        'de-DE': {
+          label: 'German (Deutsch)',
+          recLang: 'de-DE',
+          ttsLang: 'de-DE',
+          placeholder: 'Frag Astra alles auf Deutsch...',
+          promptRule: 'IMPORTANT: Reply ONLY in pure, natural German (Deutsch).'
+        }
+      };
+
       const voiceLangSel = document.getElementById('voiceLangSel');
+      const chatInputEl = document.getElementById('chatInput');
+      const vStatus = document.getElementById('voiceStatus');
+
+      if (!LANG_CONFIG[state.voiceLang]) state.voiceLang = 'hi-IN';
       voiceLangSel.value = state.voiceLang;
+
+      let cachedVoices = [];
+      function refreshVoices() {
+        if (!('speechSynthesis' in window)) return;
+        const v = window.speechSynthesis.getVoices();
+        if (v && v.length) cachedVoices = v;
+      }
+      refreshVoices();
+      if ('speechSynthesis' in window && 'onvoiceschanged' in window.speechSynthesis) {
+        window.speechSynthesis.onvoiceschanged = refreshVoices;
+      }
+
+      function pickBestVoice(targetLang) {
+        refreshVoices();
+        if (!cachedVoices.length) return null;
+        const norm = String(targetLang || 'en-IN').toLowerCase();
+        const base = norm.split('-')[0];
+        const exact = cachedVoices.filter((v) => String(v.lang || '').toLowerCase() === norm);
+        const prefix = cachedVoices.filter((v) => String(v.lang || '').toLowerCase().startsWith(base + '-') || String(v.lang || '').toLowerCase() === base);
+        const pool = exact.length ? exact : prefix;
+        if (!pool.length) return null;
+
+        const score = (v) => {
+          const n = String(v.name || '').toLowerCase();
+          let s = 0;
+          if (n.includes('google')) s += 40;
+          if (n.includes('microsoft') || n.includes('natural') || n.includes('neural')) s += 35;
+          if (n.includes('swara') || n.includes('madhur') || n.includes('lekha') || n.includes('neerja') || n.includes('heera')) s += 25;
+          if (!v.localService) s += 10;
+          return s;
+        };
+        return pool.slice().sort((a, b) => score(b) - score(a))[0];
+      }
+
+      function detectScriptLang(text, fallbackLang) {
+        if (/[\u0900-\u097F]/.test(text)) return 'hi-IN';
+        if (/[\u0A00-\u0A7F]/.test(text)) return 'pa-IN';
+        if (/[\u4E00-\u9FFF]/.test(text)) return 'zh-CN';
+        if (/[\u3040-\u30FF]/.test(text)) return 'ja-JP';
+        if (/[\u0600-\u06FF]/.test(text)) return 'ar-SA';
+        return fallbackLang;
+      }
+
+      function cleanForSpeech(text) {
+        return String(text || '')
+          .replace(/https?:\/\/\S+/g, '')
+          .replace(/[*_`#>~]/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function syncLangUI() {
+        const cfg = LANG_CONFIG[state.voiceLang] || LANG_CONFIG['hi-IN'];
+        chatInputEl.placeholder = cfg.placeholder;
+        vStatus.textContent = 'Ready — ' + cfg.label;
+      }
+      syncLangUI();
+
       voiceLangSel.addEventListener('change', () => {
         state.voiceLang = voiceLangSel.value;
         save();
-        showToast('Voice set to ' + (state.voiceLang === 'hi-IN' ? 'Hindi / Hinglish' : 'English (India)'));
+        syncLangUI();
+        const cfg = LANG_CONFIG[state.voiceLang] || LANG_CONFIG['hi-IN'];
+        showToast('Language: ' + cfg.label);
       });
 
       function speak(text) {
         if (!state.voiceOn || !('speechSynthesis' in window)) return;
+        const spokenText = cleanForSpeech(text);
+        if (!spokenText) return;
         try {
           window.speechSynthesis.cancel();
-          const u = new SpeechSynthesisUtterance(text);
-          u.lang = state.voiceLang || 'en-IN';
-          u.rate = 1.0;
+          const cfg = LANG_CONFIG[state.voiceLang] || LANG_CONFIG['hi-IN'];
+          const targetLang = detectScriptLang(spokenText, cfg.ttsLang);
+          const u = new SpeechSynthesisUtterance(spokenText);
+          u.lang = targetLang;
+          const bestVoice = pickBestVoice(targetLang);
+          if (bestVoice) u.voice = bestVoice;
+          u.rate = targetLang === 'hi-IN' ? 0.96 : 1.0;
+          u.pitch = 1.0;
           window.speechSynthesis.speak(u);
         } catch (e) {}
       }
+
       const muteBtn = document.getElementById('muteBtn');
       function syncMute() { muteBtn.textContent = 'Voice: ' + (state.voiceOn ? 'ON' : 'OFF'); }
       syncMute();
-      muteBtn.addEventListener('click', () => { state.voiceOn = !state.voiceOn; save(); syncMute(); });
+      muteBtn.addEventListener('click', () => {
+        state.voiceOn = !state.voiceOn;
+        if (!state.voiceOn && ('speechSynthesis' in window)) window.speechSynthesis.cancel();
+        save();
+        syncMute();
+      });
+      document.getElementById('stopSpeakBtn').addEventListener('click', () => {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        showToast('Voice stopped.');
+      });
 
-      // Chat Rendering & Local Brain
+      function buildAstraContext() {
+        const daysArr = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        const now = new Date();
+        const todayName = daysArr[now.getDay()];
+        const tmrwName = daysArr[(now.getDay() + 1) % 7];
+        const todayBatches = (state.batches || []).filter((b) => Array.isArray(b.days) && b.days.includes(todayName)).map((b) => `${b.name} (${b.time})`);
+        const tmrwBatches = (state.batches || []).filter((b) => Array.isArray(b.days) && b.days.includes(tmrwName)).map((b) => `${b.name} (${b.time})`);
+        const pendingTasks = (state.tasks || []).slice(0, 5).map((t) => `${t.title} [${t.due}]`);
+        const yr = String(now.getFullYear());
+        const yrTotal = (state.reportProjects || []).filter((p) => String(p.month || '').startsWith(yr + '-')).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+        return `You are JBAI Astra, a full-capability general AI assistant (like Gemini, ChatGPT, and Claude).
+- Answer ANY topic the user asks about: science, coding, world knowledge, explanations, math, health, travel, writing, business ideas, or everyday questions.
+- Do NOT force JBDC or JBAI Digital into unrelated general questions.
+- ONLY when the user asks about their business, schedule, tasks, batches, CRM, or revenue, use this live workspace data:
+  * JBAI Digital Marketing (AI websites, SEO, Rs 199 starter offer: 2 posters + QR card, Sector 67 Gurugram).
+  * JBDC = Jhankar Beat Dance Company (dance academy in Sector 67 Gurugram, est. 2017).
+  * Today (${todayName}) JBDC batches: ${todayBatches.length ? todayBatches.join(', ') : 'None'}.
+  * Tomorrow (${tmrwName}) JBDC batches: ${tmrwBatches.length ? tmrwBatches.join(', ') : 'None'}.
+  * Active Tasks (${(state.tasks || []).length}): ${pendingTasks.length ? pendingTasks.join('; ') : 'None'}.
+  * Team Orders: ${(state.teamOrders || []).filter((o) => !o.done).length} pending | CRM Leads: ${(state.crm || []).length} | ${yr} Revenue: ₹${yrTotal.toLocaleString('en-IN')} / Target ₹${Number(state.yearTarget || 0).toLocaleString('en-IN')}.
+- Write clearly without markdown asterisks (**) or hashtags so text-to-speech reads smoothly.`;
+      }
+
+      // Chat Rendering & All-Purpose Brain
       const chatBox = document.getElementById('chatBox');
       function renderChat() {
         chatBox.innerHTML = state.chat.slice(-20).map((m) => `<div class="msg ${m.role === 'user' ? 'msg-user' : 'msg-ai'}">${esc(m.text)}</div>`).join('');
@@ -1284,39 +1612,53 @@
       renderChat();
 
       async function handleQuery(q) {
-        const text = clean(q, 240);
+        const text = clean(q, 1200);
         if (!text) return;
         state.chat.push({ role: 'user', text });
-        const low = text.toLowerCase();
+        const low = text.toLowerCase().trim();
+        const cfg = LANG_CONFIG[state.voiceLang] || LANG_CONFIG['hi-IN'];
         let reply = '';
 
         if (low.startsWith('add task:') || low.startsWith('remind me')) {
           const title = text.replace(/^(add task:|remind me to|remind me)/i, '').trim() || 'Follow up with client';
           state.tasks.unshift({ id: Date.now(), title, due: 'Today' });
           renderTasks();
-          reply = 'Done! Added task: "' + title + '".';
-        } else if (low.includes('brief') || low.includes('plan')) {
-          reply = `You have ${state.tasks.length} active tasks. Top priority: ${state.tasks[0] ? state.tasks[0].title : 'No pending tasks'}.`;
-        } else if (low.includes('who am i') || low.includes('profile') || low.includes('memory')) {
+          reply = state.voiceLang === 'hi-IN'
+            ? `हो गया! मैंने टास्क जोड़ दिया है: "${title}"।`
+            : 'Done! Added task: "' + title + '".';
+        } else if (low === 'give my brief' || low === 'my brief' || low === 'daily brief') {
+          reply = state.voiceLang === 'hi-IN'
+            ? `आपके पास अभी ${state.tasks.length} एक्टिव टास्क हैं। सबसे पहला काम है: ${state.tasks[0] ? state.tasks[0].title : 'कोई पेंडिंग टास्क नहीं'}।`
+            : `You have ${state.tasks.length} active tasks. Top priority: ${state.tasks[0] ? state.tasks[0].title : 'No pending tasks'}.`;
+        } else if (low === 'who am i' || low === 'my profile' || low === 'my memory') {
           reply = state.memoryOn
-            ? `You are ${state.memory.name} in ${state.memory.city}, focused on ${state.memory.niche}.`
+            ? (state.voiceLang === 'hi-IN'
+                ? `आप ${state.memory.name} हैं, ${state.memory.city} से, और आपका मुख्य काम ${state.memory.niche} है।`
+                : `You are ${state.memory.name} in ${state.memory.city}, focused on ${state.memory.niche}.`)
             : 'Memory is currently turned OFF.';
         } else {
-          state.chat.push({ role: 'ai', text: 'Thinking...' });
+          state.chat.push({ role: 'ai', text: state.voiceLang === 'hi-IN' ? 'सोच रही हूँ...' : 'Thinking...' });
           renderChat();
           const ctrl = new AbortController();
-          const timer = setTimeout(() => ctrl.abort(), 18000);
+          const timer = setTimeout(() => ctrl.abort(), 28000);
           try {
-            const resp = await fetch('/api/chat', {
+            const payloadMsg = `${cfg.promptRule}\n\n${buildAstraContext()}\n\nUser message: ${text}`;
+            const resp = await fetch(API_BASE + '/api/chat', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ message: text, memory: state.memoryOn ? state.memory : {} }),
+              body: JSON.stringify({
+                message: payloadMsg,
+                language: state.voiceLang,
+                memory: state.memoryOn ? state.memory : {}
+              }),
               signal: ctrl.signal
             });
             const data = await resp.json();
             reply = (data && data.reply) ? data.reply : (data.error || 'Could not reach Gemini API.');
           } catch (err) {
-            reply = 'Server busy or waking up — please try again in a few seconds.';
+            reply = API_BASE
+              ? 'Preview mode cannot reach backend API — push via Office -> Update App and test on jbai-astra-1.onrender.com.'
+              : 'Server busy or waking up — please try again in a few seconds.';
           } finally {
             clearTimeout(timer);
             state.chat.pop();
@@ -1339,7 +1681,6 @@
       // Speech Recognition (Browser Mic)
       const micBtn = document.getElementById('micBtn');
       const talkBtn = document.getElementById('talkBtn');
-      const vStatus = document.getElementById('voiceStatus');
       function startListening() {
         const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SR) {
@@ -1347,16 +1688,17 @@
           showToast('Type your message in the chat box.');
           return;
         }
+        const cfg = LANG_CONFIG[state.voiceLang] || LANG_CONFIG['hi-IN'];
         const rec = new SR();
-        rec.lang = state.voiceLang || 'en-IN';
+        rec.lang = cfg.recLang;
         micBtn.classList.add('listening');
-        vStatus.textContent = 'Listening (' + (rec.lang === 'hi-IN' ? 'Hindi' : 'English') + ')... Speak now!';
+        vStatus.textContent = 'Listening (' + cfg.label + ')... Speak now!';
         rec.onresult = (ev) => {
           const spoken = ev.results[0][0].transcript;
           handleQuery(spoken);
         };
         rec.onerror = () => { vStatus.textContent = 'Mic permission needed or unavailable.'; };
-        rec.onend = () => { micBtn.classList.remove('listening'); vStatus.textContent = 'Ready'; };
+        rec.onend = () => { micBtn.classList.remove('listening'); syncLangUI(); };
         rec.start();
       }
       micBtn.addEventListener('click', startListening);
@@ -1658,7 +2000,7 @@
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 14000);
         try {
-          const resp = await fetch('/api/chat', {
+          const resp = await fetch(API_BASE + '/api/chat', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ message: prompt, memory: state.memoryOn ? state.memory : {} }),
@@ -1707,7 +2049,7 @@
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 18000);
         try {
-          const resp = await fetch('/api/update-github', {
+          const resp = await fetch(API_BASE + '/api/update-github', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -1961,7 +2303,7 @@
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 14000);
         try {
-          const resp = await fetch('/api/chat', {
+          const resp = await fetch(API_BASE + '/api/chat', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -2086,7 +2428,7 @@
         const badge = document.getElementById('blConnBadge');
         const list = document.getElementById('blServerPostsList');
         try {
-          const resp = await fetch('/api/social-status');
+          const resp = await fetch(API_BASE + '/api/social-status');
           const data = await resp.json();
           const conn = Array.isArray(data.connected) ? data.connected : [];
           const sched = Array.isArray(data.scheduled) ? data.scheduled : [];
@@ -2154,7 +2496,7 @@
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 25000);
         try {
-          const resp = await fetch('/api/auto-schedule', {
+          const resp = await fetch(API_BASE + '/api/auto-schedule', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -2260,6 +2602,238 @@
         save(); renderCrm(); e.target.reset(); showToast('Client lead saved!');
       });
       renderCrm();
+
+      // ================= REPORTS: MONTHLY PROJECTS, INCOME & DUAL FLOW CHARTS =================
+      if (!Array.isArray(state.reportProjects)) state.reportProjects = [];
+      if (!state.yearTarget) state.yearTarget = 1200000;
+
+      const repYearSel = document.getElementById('repYearFilter');
+      const repTargetInp = document.getElementById('repYearTarget');
+      const repMonthFilterSel = document.getElementById('repMonthFilter');
+      repTargetInp.value = state.yearTarget;
+
+      function fmtInr(num) {
+        return '₹' + Number(num || 0).toLocaleString('en-IN');
+      }
+      function fmtShortInr(num) {
+        const n = Number(num || 0);
+        if (n >= 100000) return (n / 100000).toFixed(1).replace(/\.0$/, '') + 'L';
+        if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+        return String(n);
+      }
+
+      function drawFlowChart(canvasId, values, targetLine) {
+        const c = document.getElementById(canvasId);
+        if (!c) return;
+        const rect = c.getBoundingClientRect();
+        const w = Math.max(300, Math.floor(rect.width || c.clientWidth || 440));
+        const h = 260;
+        c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, w, h);
+
+        const padL = 46, padR = 16, padT = 26, padB = 34;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+        const maxVal = Math.max(1000, ...values, targetLine || 0) * 1.12;
+        const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+        // Grid lines
+        ctx.strokeStyle = 'rgba(192, 132, 252, 0.14)';
+        ctx.lineWidth = 1;
+        ctx.font = '600 10px Inter, sans-serif';
+        ctx.fillStyle = '#c6b6de';
+        ctx.textAlign = 'right';
+        for (let i = 0; i <= 4; i++) {
+          const y = padT + (plotH * i) / 4;
+          const v = Math.round(maxVal * (1 - i / 4));
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+          ctx.fillText(fmtShortInr(v), padL - 6, y + 3);
+        }
+
+        // Optional Year-End Target Dashed Line
+        if (targetLine && targetLine > 0) {
+          const ty = padT + plotH * (1 - targetLine / maxVal);
+          ctx.save();
+          ctx.setLineDash([6, 5]);
+          ctx.strokeStyle = '#22c55e';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.moveTo(padL, ty); ctx.lineTo(w - padR, ty); ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = '#86efac';
+          ctx.textAlign = 'left';
+          ctx.fillText('Target: ' + fmtShortInr(targetLine), padL + 6, Math.max(12, ty - 5));
+        }
+
+        const stepX = plotW / 12;
+        const pts = [];
+        for (let i = 0; i < 12; i++) {
+          const val = values[i] || 0;
+          const barW = Math.max(8, stepX * 0.48);
+          const bx = padL + i * stepX + (stepX - barW) / 2;
+          const bh = (val / maxVal) * plotH;
+          const by = padT + plotH - bh;
+          pts.push({ x: padL + i * stepX + stepX / 2, y: by, val });
+
+          if (!targetLine) {
+            const bg = ctx.createLinearGradient(0, by, 0, padT + plotH);
+            bg.addColorStop(0, 'rgba(233, 213, 255, 0.85)');
+            bg.addColorStop(1, 'rgba(147, 51, 234, 0.25)');
+            ctx.fillStyle = bg;
+            ctx.fillRect(bx, by, barW, bh);
+          }
+
+          ctx.fillStyle = '#c6b6de';
+          ctx.textAlign = 'center';
+          ctx.fillText(months[i], padL + i * stepX + stepX / 2, h - 12);
+        }
+
+        // Area fill under cumulative chart
+        if (targetLine) {
+          ctx.beginPath();
+          ctx.moveTo(pts[0].x, padT + plotH);
+          pts.forEach((p) => ctx.lineTo(p.x, p.y));
+          ctx.lineTo(pts[pts.length - 1].x, padT + plotH);
+          ctx.closePath();
+          const ag = ctx.createLinearGradient(0, padT, 0, padT + plotH);
+          ag.addColorStop(0, 'rgba(192, 132, 252, 0.36)');
+          ag.addColorStop(1, 'rgba(192, 132, 252, 0.02)');
+          ctx.fillStyle = ag;
+          ctx.fill();
+        }
+
+        // Glowing flow line
+        ctx.beginPath();
+        pts.forEach((p, idx) => { if (idx === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
+        ctx.strokeStyle = '#e9d5ff';
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+
+        // Data points + active labels
+        pts.forEach((p) => {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.val > 0 ? 4 : 2.5, 0, Math.PI * 2);
+          ctx.fillStyle = p.val > 0 ? '#f5e8ff' : 'rgba(192, 132, 252, 0.45)';
+          ctx.fill();
+          if (p.val > 0) {
+            ctx.fillStyle = '#f5e8ff';
+            ctx.textAlign = 'center';
+            ctx.fillText(fmtShortInr(p.val), p.x, Math.max(12, p.y - 7));
+          }
+        });
+      }
+
+      function renderReports() {
+        const year = repYearSel.value || '2026';
+        const mFilter = repMonthFilterSel.value || 'ALL';
+        const target = Number(state.yearTarget) || 0;
+        const yearProjs = state.reportProjects.filter((p) => String(p.month || '').startsWith(year + '-'));
+
+        const monthlyTotals = new Array(12).fill(0);
+        const monthlyCounts = new Array(12).fill(0);
+        yearProjs.forEach((p) => {
+          const mIdx = parseInt(String(p.month || '').split('-')[1], 10) - 1;
+          if (mIdx >= 0 && mIdx < 12) {
+            monthlyTotals[mIdx] += Number(p.amount) || 0;
+            monthlyCounts[mIdx] += 1;
+          }
+        });
+
+        const cumulativeTotals = [];
+        let runSum = 0;
+        for (let i = 0; i < 12; i++) {
+          runSum += monthlyTotals[i];
+          cumulativeTotals.push(runSum);
+        }
+
+        document.getElementById('repYearLbl1').textContent = year;
+        document.getElementById('repKpiCount').textContent = yearProjs.length;
+        document.getElementById('repKpiTotal').textContent = fmtInr(runSum);
+        document.getElementById('repKpiTarget').textContent = fmtInr(target);
+        const pct = target > 0 ? Math.min(100, Math.round((runSum / target) * 100)) : 0;
+        document.getElementById('repKpiPct').textContent = pct + '%';
+        document.getElementById('repTargetBar').style.width = pct + '%';
+
+        drawFlowChart('repMonthlyChart', monthlyTotals, 0);
+        drawFlowChart('repTotalChart', cumulativeTotals, target);
+
+        const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+        const sumWrap = document.getElementById('repMonthSummary');
+        const activeMonths = [];
+        for (let i = 0; i < 12; i++) {
+          if (monthlyCounts[i] > 0 || monthlyTotals[i] > 0) {
+            const prev = i > 0 ? monthlyTotals[i - 1] : 0;
+            let trend = '';
+            if (i > 0 && prev > 0) {
+              const diff = Math.round(((monthlyTotals[i] - prev) / prev) * 100);
+              trend = diff >= 0 ? `<span class="pill pill-ok">&#9650; +${diff}%</span>` : `<span class="pill pill-err">&#9660; ${diff}%</span>`;
+            }
+            activeMonths.push(`<div class="task-row" style="flex-wrap:wrap;">
+              <div><strong>${monthNames[i]} ${year}</strong> <span class="pill">${monthlyCounts[i]} Project${monthlyCounts[i] > 1 ? 's' : ''}</span> ${trend}</div>
+              <strong style="color:var(--gold-pale);">${fmtInr(monthlyTotals[i])}</strong>
+            </div>`);
+          }
+        }
+        sumWrap.innerHTML = activeMonths.length ? activeMonths.join('') : '<p style="color:var(--muted);font-size:0.82rem;">No monthly income recorded for this year yet.</p>';
+
+        const filtered = mFilter === 'ALL'
+          ? yearProjs
+          : yearProjs.filter((p) => String(p.month || '').endsWith('-' + mFilter));
+        document.getElementById('repProjCount').textContent = filtered.length;
+        const listWrap = document.getElementById('repProjList');
+        listWrap.innerHTML = filtered.length ? filtered.map((p) => `
+          <div class="task-row" style="flex-wrap:wrap;">
+            <div style="flex:1;min-width:190px;">
+              <strong>${esc(p.name)}</strong> <span class="pill">${esc(p.month)}</span>
+              <div style="font-size:0.78rem;color:var(--gold-light);margin-top:0.2rem;">Location: ${esc(p.location)}</div>
+              ${p.notes ? `<div style="font-size:0.75rem;color:var(--muted);margin-top:0.15rem;">${esc(p.notes)}</div>` : ''}
+            </div>
+            <div style="display:flex;align-items:center;gap:0.5rem;">
+              <strong style="color:var(--gold-pale);font-size:0.95rem;">${fmtInr(p.amount)}</strong>
+              <button type="button" class="btn btn-outline" style="padding:0.28rem 0.65rem;font-size:0.74rem;" data-del-rep="${p.id}">Del</button>
+            </div>
+          </div>
+        `).join('') : '<p style="color:var(--muted);">No projects added yet. Add your first project on the left!</p>';
+
+        listWrap.querySelectorAll('[data-del-rep]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.reportProjects = state.reportProjects.filter((x) => x.id !== Number(btn.dataset.delRep));
+            save(); renderReports(); showToast('Project removed from report.');
+          });
+        });
+      }
+
+      document.getElementById('repSaveTargetBtn').addEventListener('click', () => {
+        state.yearTarget = Math.max(0, Number(repTargetInp.value) || 0);
+        save(); renderReports(); showToast('Year-End Target updated!');
+      });
+      repYearSel.addEventListener('change', renderReports);
+      repMonthFilterSel.addEventListener('change', renderReports);
+      window.addEventListener('resize', () => {
+        if (document.getElementById('view-reports').classList.contains('active')) renderReports();
+      });
+
+      document.getElementById('repProjForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const mVal = document.getElementById('repProjMonth').value || todayDateStr.slice(0, 7);
+        state.reportProjects.unshift({
+          id: Date.now(),
+          name: clean(document.getElementById('repProjName').value, 100),
+          location: clean(document.getElementById('repProjLoc').value, 100),
+          month: mVal,
+          amount: Math.max(0, Number(document.getElementById('repProjAmt').value) || 0),
+          notes: clean(document.getElementById('repProjNotes').value, 160)
+        });
+        save();
+        if (mVal.slice(0, 4) !== repYearSel.value && ['2025','2026','2027'].includes(mVal.slice(0, 4))) {
+          repYearSel.value = mVal.slice(0, 4);
+        }
+        renderReports();
+        e.target.reset();
+        document.getElementById('repProjMonth').value = mVal;
+        showToast('Project income added to report!');
+      });
+      renderReports();
     })();
   </script>
 </body>
