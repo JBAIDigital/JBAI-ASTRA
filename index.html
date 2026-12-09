@@ -1097,16 +1097,32 @@
             <p style="margin:0;color:var(--muted);font-size:0.82rem;">Track every project, location, monthly income, and cumulative progress toward your Year-End Target.</p>
           </div>
           <div style="display:flex;gap:0.6rem;flex-wrap:wrap;align-items:flex-end;">
-            <div class="field" style="margin:0;min-width:110px;">
-              <label for="repYearFilter">Year</label>
+            <div class="field" style="margin:0;min-width:105px;">
+              <label for="repYearFilter">Quick Year</label>
               <select id="repYearFilter">
-                <option value="2026" selected>2026</option>
                 <option value="2025">2025</option>
+                <option value="2026" selected>2026</option>
                 <option value="2027">2027</option>
+                <option value="2028">2028</option>
+                <option value="2029">2029</option>
+                <option value="2030">2030</option>
+                <option value="2031">2031</option>
+                <option value="2032">2032</option>
+                <option value="2033">2033</option>
+                <option value="2034">2034</option>
+                <option value="2035">2035</option>
               </select>
             </div>
-            <div class="field" style="margin:0;min-width:170px;">
-              <label for="repYearTarget">Year-End Target (&#8377;)</label>
+            <div class="field" style="margin:0;min-width:140px;">
+              <label for="repTargetFrom">From Month</label>
+              <input id="repTargetFrom" type="month" value="2026-01">
+            </div>
+            <div class="field" style="margin:0;min-width:140px;">
+              <label for="repTargetTo">To Month</label>
+              <input id="repTargetTo" type="month" value="2026-12">
+            </div>
+            <div class="field" style="margin:0;min-width:160px;">
+              <label for="repYearTarget">Target Amount (&#8377;)</label>
               <input id="repYearTarget" type="number" min="0" step="1000" value="1200000">
             </div>
             <button type="button" class="btn btn-gold" id="repSaveTargetBtn">Save Target</button>
@@ -1115,7 +1131,7 @@
 
         <div class="kpi-grid">
           <div class="kpi-box">
-            <div class="kpi-label">Total Projects (<span id="repYearLbl1">2026</span>)</div>
+            <div class="kpi-label">Total Projects (<span id="repYearLbl1">12 Months</span>)</div>
             <div class="kpi-val" id="repKpiCount">0</div>
           </div>
           <div class="kpi-box">
@@ -1123,7 +1139,7 @@
             <div class="kpi-val" id="repKpiTotal">&#8377;0</div>
           </div>
           <div class="kpi-box">
-            <div class="kpi-label">Year-End Target</div>
+            <div class="kpi-label">Period Target</div>
             <div class="kpi-val" id="repKpiTarget">&#8377;12,00,000</div>
           </div>
           <div class="kpi-box">
@@ -1131,7 +1147,18 @@
             <div class="kpi-val" id="repKpiPct">0%</div>
             <div class="prog-track"><div class="prog-fill" id="repTargetBar"></div></div>
           </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Profit / Loss vs Target</div>
+            <div class="kpi-val" id="repKpiPnl">&#8377;0</div>
+            <div id="repKpiPnlTag" style="margin-top:0.35rem;"></div>
+          </div>
         </div>
+
+        <div id="repTargetHintBox" class="autopost-box" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem;margin-top:0.9rem;">
+          <div id="repTargetHintText" style="font-size:0.86rem;color:var(--gold-pale);flex:1;min-width:240px;"></div>
+          <button type="button" class="btn btn-outline" id="repArchiveTargetBtn" style="font-size:0.78rem;padding:0.45rem 0.9rem;">Save Milestone &amp; New Target</button>
+        </div>
+        <div id="repMilestonesWrap" style="margin-top:0.75rem;"></div>
       </div>
 
       <div class="grid-2" style="margin-bottom:1.2rem;">
@@ -1149,7 +1176,7 @@
 
       <div class="grid-2">
         <div class="card">
-          <h3>Add Completed Project &amp; Income</h3>
+          <h3 id="repFormTitle">Add Completed Project &amp; Income</h3>
           <form id="repProjForm">
             <div class="field"><label for="repProjName">Project Name</label><input id="repProjName" required placeholder="e.g. Project 1 - XYZ Website"></div>
             <div class="field"><label for="repProjLoc">Location / Client Area</label><input id="repProjLoc" required placeholder="e.g. ABCD Location, Gurugram"></div>
@@ -1157,8 +1184,14 @@
               <div class="field"><label for="repProjMonth">Month</label><input id="repProjMonth" type="month" required value="2026-12"></div>
               <div class="field"><label for="repProjAmt">Amount Earned (&#8377;)</label><input id="repProjAmt" type="number" min="0" step="100" required placeholder="e.g. 10000"></div>
             </div>
-            <div class="field"><label for="repProjNotes">Work Details (Optional)</label><input id="repProjNotes" placeholder="e.g. Website + 2 Posters + QR Card"></div>
-            <button type="submit" class="btn btn-gold">Add Project to Report</button>
+            <div class="grid-2">
+              <div class="field"><label for="repProjDays">Class Days (Kitne Din Class Rahi)</label><input id="repProjDays" type="number" min="0" step="1" placeholder="e.g. 10"></div>
+              <div class="field"><label for="repProjNotes">Work Details (Optional)</label><input id="repProjNotes" placeholder="e.g. Wedding Choreography / Website"></div>
+            </div>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+              <button type="submit" class="btn btn-gold" id="repProjSubmitBtn">Add Project to Report</button>
+              <button type="button" class="btn btn-outline" id="repProjCancelBtn" style="display:none;">Cancel Edit</button>
+            </div>
           </form>
 
           <h3 style="margin-top:1.3rem;margin-bottom:0.55rem;font-size:1rem;">Month-by-Month Summary</h3>
@@ -2078,9 +2111,9 @@
         }
 
         isPushingGh = true;
-        statusEl.textContent = 'Pushing update to GitHub...';
+        statusEl.textContent = 'Pushing update to GitHub (up to 55s if Render is waking up)...';
         const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 18000);
+        const timer = setTimeout(() => ctrl.abort(), 55000);
         try {
           const resp = await fetch(API_BASE + '/api/update-github', {
             method: 'POST',
@@ -2648,14 +2681,29 @@ headers: buildApiHeaders(secret),
       });
       renderCrm();
 
-      // ================= REPORTS: MONTHLY PROJECTS, INCOME & DUAL FLOW CHARTS =================
-      if (!Array.isArray(state.reportProjects)) state.reportProjects = [];
+      // ================= REPORTS: MONTHLY PROJECTS, INCOME & FLEXIBLE TARGET RANGE =================
+      if (!Array.isArray(state.reportProjects) || state.reportProjects.length === 0) {
+        state.reportProjects = [
+          { id: 1765300001, name: 'Ankit', location: 'Sector 67 Academy', month: '2026-12', amount: 3800, days: 0, notes: 'Wedding work' },
+          { id: 1765300002, name: 'Pooja', location: 'Tata primanti Sector 72 Gurgaon', month: '2026-12', amount: 5000, days: 0, notes: 'Wedding work' },
+          { id: 1765300003, name: 'Pooja', location: 'Sishupal vihar south city 2 Gurgaon', month: '2026-12', amount: 6000, days: 0, notes: 'Anniversary coreography' },
+          { id: 1765300004, name: 'Ankur', location: 'Emaar Sector 66 Gurgaon', month: '2026-12', amount: 6500, days: 0, notes: 'Wedding Choreography' },
+          { id: 1765300005, name: 'Nitish', location: 'Sishupal vihar south city 2 Gurgaon', month: '2026-12', amount: 12000, days: 0, notes: 'Wedding work' }
+        ];
+      }
+      if (!Array.isArray(state.targetMilestones)) state.targetMilestones = [];
       if (!state.yearTarget) state.yearTarget = 1200000;
+      if (!state.targetFrom) state.targetFrom = '2026-01';
+      if (!state.targetTo) state.targetTo = '2026-12';
 
       const repYearSel = document.getElementById('repYearFilter');
+      const repFromInp = document.getElementById('repTargetFrom');
+      const repToInp = document.getElementById('repTargetTo');
       const repTargetInp = document.getElementById('repYearTarget');
       const repMonthFilterSel = document.getElementById('repMonthFilter');
       repTargetInp.value = state.yearTarget;
+      repFromInp.value = state.targetFrom;
+      repToInp.value = state.targetTo;
 
       function fmtInr(num) {
         return '₹' + Number(num || 0).toLocaleString('en-IN');
@@ -2666,10 +2714,24 @@ headers: buildApiHeaders(secret),
         if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
         return String(n);
       }
+      function getMonthRangeSlots(fromYm, toYm) {
+        let f = /^\d{4}-\d{2}$/.test(fromYm) ? fromYm : '2026-01';
+        let t = /^\d{4}-\d{2}$/.test(toYm) ? toYm : '2026-12';
+        if (f > t) { const tmp = f; f = t; t = tmp; }
+        let [fy, fm] = f.split('-').map(Number);
+        const [ty, tm] = t.split('-').map(Number);
+        const slots = [];
+        while ((fy < ty || (fy === ty && fm <= tm)) && slots.length < 120) {
+          slots.push(`${fy}-${String(fm).padStart(2, '0')}`);
+          fm++;
+          if (fm > 12) { fm = 1; fy++; }
+        }
+        return slots;
+      }
 
-      function drawFlowChart(canvasId, values, targetLine) {
+      function drawFlowChart(canvasId, labels, values, targetLine) {
         const c = document.getElementById(canvasId);
-        if (!c) return;
+        if (!c || !labels.length) return;
         const rect = c.getBoundingClientRect();
         const w = Math.max(300, Math.floor(rect.width || c.clientWidth || 440));
         const h = 260;
@@ -2681,9 +2743,8 @@ headers: buildApiHeaders(secret),
         const plotW = w - padL - padR;
         const plotH = h - padT - padB;
         const maxVal = Math.max(1000, ...values, targetLine || 0) * 1.12;
-        const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        const n = labels.length;
 
-        // Grid lines
         ctx.strokeStyle = 'rgba(192, 132, 252, 0.14)';
         ctx.lineWidth = 1;
         ctx.font = '600 10px Inter, sans-serif';
@@ -2696,7 +2757,6 @@ headers: buildApiHeaders(secret),
           ctx.fillText(fmtShortInr(v), padL - 6, y + 3);
         }
 
-        // Optional Year-End Target Dashed Line
         if (targetLine && targetLine > 0) {
           const ty = padT + plotH * (1 - targetLine / maxVal);
           ctx.save();
@@ -2710,11 +2770,12 @@ headers: buildApiHeaders(secret),
           ctx.fillText('Target: ' + fmtShortInr(targetLine), padL + 6, Math.max(12, ty - 5));
         }
 
-        const stepX = plotW / 12;
+        const stepX = plotW / n;
         const pts = [];
-        for (let i = 0; i < 12; i++) {
+        const labelStep = n > 14 ? Math.ceil(n / 12) : 1;
+        for (let i = 0; i < n; i++) {
           const val = values[i] || 0;
-          const barW = Math.max(8, stepX * 0.48);
+          const barW = Math.max(6, Math.min(34, stepX * 0.48));
           const bx = padL + i * stepX + (stepX - barW) / 2;
           const bh = (val / maxVal) * plotH;
           const by = padT + plotH - bh;
@@ -2728,12 +2789,17 @@ headers: buildApiHeaders(secret),
             ctx.fillRect(bx, by, barW, bh);
           }
 
-          ctx.fillStyle = '#c6b6de';
-          ctx.textAlign = 'center';
-          ctx.fillText(months[i], padL + i * stepX + stepX / 2, h - 12);
+          if (i % labelStep === 0) {
+            ctx.fillStyle = '#c6b6de';
+            ctx.textAlign = 'center';
+            ctx.fillText(labels[i], padL + i * stepX + stepX / 2, h - 12);
+          }
         }
 
-        // Area fill under cumulative chart
+        const lastVal = pts.length ? pts[pts.length - 1].val : 0;
+        const isProfit = targetLine > 0 ? lastVal >= targetLine : true;
+        const lineColor = targetLine ? (isProfit ? '#4ade80' : '#f87171') : '#e9d5ff';
+
         if (targetLine) {
           ctx.beginPath();
           ctx.moveTo(pts[0].x, padT + plotH);
@@ -2741,72 +2807,141 @@ headers: buildApiHeaders(secret),
           ctx.lineTo(pts[pts.length - 1].x, padT + plotH);
           ctx.closePath();
           const ag = ctx.createLinearGradient(0, padT, 0, padT + plotH);
-          ag.addColorStop(0, 'rgba(192, 132, 252, 0.36)');
-          ag.addColorStop(1, 'rgba(192, 132, 252, 0.02)');
+          ag.addColorStop(0, isProfit ? 'rgba(34, 197, 94, 0.34)' : 'rgba(239, 68, 68, 0.28)');
+          ag.addColorStop(1, 'rgba(0, 0, 0, 0.02)');
           ctx.fillStyle = ag;
           ctx.fill();
         }
 
-        // Glowing flow line
         ctx.beginPath();
         pts.forEach((p, idx) => { if (idx === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
-        ctx.strokeStyle = '#e9d5ff';
-        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = lineColor;
+        ctx.lineWidth = 2.6;
         ctx.stroke();
 
-        // Data points + active labels
-        pts.forEach((p) => {
+        pts.forEach((p, idx) => {
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.val > 0 ? 4 : 2.5, 0, Math.PI * 2);
-          ctx.fillStyle = p.val > 0 ? '#f5e8ff' : 'rgba(192, 132, 252, 0.45)';
+          ctx.fillStyle = targetLine ? (isProfit ? '#86efac' : '#fca5a5') : (p.val > 0 ? '#f5e8ff' : 'rgba(192, 132, 252, 0.45)');
           ctx.fill();
           if (p.val > 0) {
-            ctx.fillStyle = '#f5e8ff';
+            ctx.fillStyle = targetLine ? (isProfit ? '#86efac' : '#fca5a5') : '#f5e8ff';
             ctx.textAlign = 'center';
-            ctx.fillText(fmtShortInr(p.val), p.x, Math.max(12, p.y - 7));
+            const lbl = (targetLine && idx === pts.length - 1)
+              ? (isProfit ? '▲ ' : '▼ ') + fmtShortInr(p.val)
+              : fmtShortInr(p.val);
+            ctx.fillText(lbl, p.x, Math.max(12, p.y - 7));
           }
         });
       }
 
       function renderReports() {
-        const year = repYearSel.value || '2026';
+        const slots = getMonthRangeSlots(state.targetFrom, state.targetTo);
+        const fromYm = slots[0];
+        const toYm = slots[slots.length - 1];
         const mFilter = repMonthFilterSel.value || 'ALL';
         const target = Number(state.yearTarget) || 0;
-        const yearProjs = state.reportProjects.filter((p) => String(p.month || '').startsWith(year + '-'));
+        const rangeProjs = state.reportProjects.filter((p) => {
+          const pm = String(p.month || '');
+          return pm >= fromYm && pm <= toYm;
+        });
 
-        const monthlyTotals = new Array(12).fill(0);
-        const monthlyCounts = new Array(12).fill(0);
-        yearProjs.forEach((p) => {
-          const mIdx = parseInt(String(p.month || '').split('-')[1], 10) - 1;
-          if (mIdx >= 0 && mIdx < 12) {
-            monthlyTotals[mIdx] += Number(p.amount) || 0;
-            monthlyCounts[mIdx] += 1;
+        const shortMonths = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        const fullMonths = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+        const multiYear = fromYm.slice(0, 4) !== toYm.slice(0, 4);
+        const labels = slots.map((ym) => {
+          const [y, m] = ym.split('-');
+          const mTxt = shortMonths[parseInt(m, 10) - 1] || m;
+          return multiYear ? `${mTxt} ${y.slice(2)}` : mTxt;
+        });
+
+        const monthlyTotals = new Array(slots.length).fill(0);
+        const monthlyCounts = new Array(slots.length).fill(0);
+        rangeProjs.forEach((p) => {
+          const idx = slots.indexOf(String(p.month || ''));
+          if (idx !== -1) {
+            monthlyTotals[idx] += Number(p.amount) || 0;
+            monthlyCounts[idx] += 1;
           }
         });
 
         const cumulativeTotals = [];
         let runSum = 0;
-        for (let i = 0; i < 12; i++) {
+        for (let i = 0; i < slots.length; i++) {
           runSum += monthlyTotals[i];
           cumulativeTotals.push(runSum);
         }
 
-        document.getElementById('repYearLbl1').textContent = year;
-        document.getElementById('repKpiCount').textContent = yearProjs.length;
+        document.getElementById('repYearLbl1').textContent = `${slots.length} Mo (${fromYm} to ${toYm})`;
+        document.getElementById('repKpiCount').textContent = rangeProjs.length;
         document.getElementById('repKpiTotal').textContent = fmtInr(runSum);
         document.getElementById('repKpiTarget').textContent = fmtInr(target);
         const pct = target > 0 ? Math.min(100, Math.round((runSum / target) * 100)) : 0;
         document.getElementById('repKpiPct').textContent = pct + '%';
-        document.getElementById('repTargetBar').style.width = pct + '%';
+        const barEl = document.getElementById('repTargetBar');
+        barEl.style.width = pct + '%';
+        barEl.style.background = (target > 0 && runSum >= target)
+          ? 'linear-gradient(90deg, #16a34a, #86efac)'
+          : 'linear-gradient(90deg, #dc2626, #f87171)';
 
-        drawFlowChart('repMonthlyChart', monthlyTotals, 0);
-        drawFlowChart('repTotalChart', cumulativeTotals, target);
+        const pnlDiff = runSum - target;
+        const pnlEl = document.getElementById('repKpiPnl');
+        const pnlTagEl = document.getElementById('repKpiPnlTag');
+        if (pnlDiff >= 0) {
+          pnlEl.style.color = '#86efac';
+          pnlEl.innerHTML = '&#9650; +' + fmtInr(pnlDiff);
+          pnlTagEl.innerHTML = '<span class="pill pill-ok">&#9650; PROFIT / ABOVE TARGET</span>';
+        } else {
+          pnlEl.style.color = '#fca5a5';
+          pnlEl.innerHTML = '&#9660; -' + fmtInr(Math.abs(pnlDiff));
+          pnlTagEl.innerHTML = '<span class="pill pill-err">&#9660; SHORTFALL / BELOW TARGET</span>';
+        }
 
-        const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+        const hintEl = document.getElementById('repTargetHintText');
+        const rem = Math.max(0, target - runSum);
+        const avgNeed = slots.length > 0 ? Math.ceil(rem / slots.length) : rem;
+        if (target > 0 && runSum >= target) {
+          hintEl.innerHTML = `<span class="pill pill-ok" style="margin-right:0.4rem;">TARGET ACHIEVED</span> <strong>${slots.length}-Month Target (${esc(fromYm)} &rarr; ${esc(toYm)})</strong> of <strong>${fmtInr(target)}</strong> completed (Earned: <strong>${fmtInr(runSum)}</strong>)! Save this milestone and set your next target.`;
+        } else {
+          hintEl.innerHTML = `<span class="pill" style="margin-right:0.4rem;">${slots.length}-Month Plan</span> Target: <strong>${fmtInr(target)}</strong> (${esc(fromYm)} &rarr; ${esc(toYm)}) &bull; Remaining: <strong>${fmtInr(rem)}</strong> (~<strong>${fmtInr(avgNeed)}/mo</strong> avg). Once achieved, lock it and set a new target.`;
+        }
+
+        const msWrap = document.getElementById('repMilestonesWrap');
+        const totalMs = state.targetMilestones.length;
+        const doneMs = state.targetMilestones.filter((m) => m.achieved).length;
+        const missedMs = totalMs - doneMs;
+        const msSummary = totalMs ? `
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.45rem;margin-bottom:0.5rem;">
+            <span style="font-size:0.8rem;color:var(--gold-pale);font-weight:700;">Previous Targets (${totalMs}):</span>
+            <span class="pill pill-ok">&#9650; Achieved: ${doneMs}</span>
+            <span class="pill pill-err">&#9660; Not Achieved: ${missedMs}</span>
+          </div>` : '<div style="font-size:0.78rem;color:var(--muted);">No previous targets stored yet. Whenever you update or save a milestone, previous targets appear here.</div>';
+
+        msWrap.innerHTML = msSummary + state.targetMilestones.map((ms) => `
+          <div class="task-row" style="padding:0.5rem 0.75rem;margin-bottom:0.35rem;flex-wrap:wrap;">
+            <div style="font-size:0.8rem;flex:1;min-width:220px;">
+              <span class="pill ${ms.achieved ? 'pill-ok' : 'pill-err'}">${ms.achieved ? 'ACHIEVED &#9650; +' + fmtInr((ms.earned || 0) - (ms.target || 0)) : 'NOT ACHIEVED &#9660; -' + fmtInr(Math.max(0, (ms.target || 0) - (ms.earned || 0)))}</span>
+              <strong>${esc(ms.from)} &rarr; ${esc(ms.to)}</strong> (${ms.months} mo) &bull; Earned <strong>${fmtInr(ms.earned)}</strong> / Target <strong>${fmtInr(ms.target)}</strong>
+            </div>
+            <button type="button" class="btn btn-outline" style="padding:0.2rem 0.55rem;font-size:0.7rem;" data-del-ms="${ms.id}">Del</button>
+          </div>
+        `).join('');
+        msWrap.querySelectorAll('[data-del-ms]').forEach((b) => {
+          b.addEventListener('click', () => {
+            state.targetMilestones = state.targetMilestones.filter((x) => x.id !== Number(b.dataset.delMs));
+            save(); renderReports();
+          });
+        });
+
+        drawFlowChart('repMonthlyChart', labels, monthlyTotals, 0);
+        drawFlowChart('repTotalChart', labels, cumulativeTotals, target);
+
         const sumWrap = document.getElementById('repMonthSummary');
         const activeMonths = [];
-        for (let i = 0; i < 12; i++) {
+        for (let i = 0; i < slots.length; i++) {
           if (monthlyCounts[i] > 0 || monthlyTotals[i] > 0) {
+            const [y, m] = slots[i].split('-');
+            const mFull = fullMonths[parseInt(m, 10) - 1] || m;
             const prev = i > 0 ? monthlyTotals[i - 1] : 0;
             let trend = '';
             if (i > 0 && prev > 0) {
@@ -2814,69 +2949,174 @@ headers: buildApiHeaders(secret),
               trend = diff >= 0 ? `<span class="pill pill-ok">&#9650; +${diff}%</span>` : `<span class="pill pill-err">&#9660; ${diff}%</span>`;
             }
             activeMonths.push(`<div class="task-row" style="flex-wrap:wrap;">
-              <div><strong>${monthNames[i]} ${year}</strong> <span class="pill">${monthlyCounts[i]} Project${monthlyCounts[i] > 1 ? 's' : ''}</span> ${trend}</div>
+              <div><strong>${mFull} ${y}</strong> <span class="pill">${monthlyCounts[i]} Project${monthlyCounts[i] > 1 ? 's' : ''}</span> ${trend}</div>
               <strong style="color:var(--gold-pale);">${fmtInr(monthlyTotals[i])}</strong>
             </div>`);
           }
         }
-        sumWrap.innerHTML = activeMonths.length ? activeMonths.join('') : '<p style="color:var(--muted);font-size:0.82rem;">No monthly income recorded for this year yet.</p>';
+        sumWrap.innerHTML = activeMonths.length ? activeMonths.join('') : '<p style="color:var(--muted);font-size:0.82rem;">No monthly income recorded in this date range yet.</p>';
 
         const filtered = mFilter === 'ALL'
-          ? yearProjs
-          : yearProjs.filter((p) => String(p.month || '').endsWith('-' + mFilter));
+          ? rangeProjs
+          : rangeProjs.filter((p) => String(p.month || '').endsWith('-' + mFilter));
         document.getElementById('repProjCount').textContent = filtered.length;
         const listWrap = document.getElementById('repProjList');
         listWrap.innerHTML = filtered.length ? filtered.map((p) => `
           <div class="task-row" style="flex-wrap:wrap;">
             <div style="flex:1;min-width:190px;">
               <strong>${esc(p.name)}</strong> <span class="pill">${esc(p.month)}</span>
+              ${Number(p.days) > 0 ? `<span class="pill">${Number(p.days)} Days</span>` : ''}
               <div style="font-size:0.78rem;color:var(--gold-light);margin-top:0.2rem;">Location: ${esc(p.location)}</div>
               ${p.notes ? `<div style="font-size:0.75rem;color:var(--muted);margin-top:0.15rem;">${esc(p.notes)}</div>` : ''}
             </div>
-            <div style="display:flex;align-items:center;gap:0.5rem;">
+            <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;">
               <strong style="color:var(--gold-pale);font-size:0.95rem;">${fmtInr(p.amount)}</strong>
+              <button type="button" class="btn btn-gold" style="padding:0.28rem 0.65rem;font-size:0.74rem;" data-edit-rep="${p.id}">Edit</button>
               <button type="button" class="btn btn-outline" style="padding:0.28rem 0.65rem;font-size:0.74rem;" data-del-rep="${p.id}">Del</button>
             </div>
           </div>
-        `).join('') : '<p style="color:var(--muted);">No projects added yet. Add your first project on the left!</p>';
+        `).join('') : '<p style="color:var(--muted);">No projects in this period yet. Add your first project on the left!</p>';
 
+        listWrap.querySelectorAll('[data-edit-rep]').forEach((btn) => {
+          btn.addEventListener('click', () => startEditRepProj(Number(btn.dataset.editRep)));
+        });
         listWrap.querySelectorAll('[data-del-rep]').forEach((btn) => {
           btn.addEventListener('click', () => {
-            state.reportProjects = state.reportProjects.filter((x) => x.id !== Number(btn.dataset.delRep));
+            const id = Number(btn.dataset.delRep);
+            if (editingRepId === id) resetRepForm();
+            state.reportProjects = state.reportProjects.filter((x) => x.id !== id);
             save(); renderReports(); showToast('Project removed from report.');
           });
         });
       }
 
-      document.getElementById('repSaveTargetBtn').addEventListener('click', () => {
-        state.yearTarget = Math.max(0, Number(repTargetInp.value) || 0);
-        save(); renderReports(); showToast('Year-End Target updated!');
+      document.getElementById('repArchiveTargetBtn').addEventListener('click', () => {
+        const slots = getMonthRangeSlots(state.targetFrom, state.targetTo);
+        const fromYm = slots[0], toYm = slots[slots.length - 1];
+        const earned = state.reportProjects
+          .filter((p) => String(p.month || '') >= fromYm && String(p.month || '') <= toYm)
+          .reduce((s, p) => s + (Number(p.amount) || 0), 0);
+        const target = Number(state.yearTarget) || 0;
+        state.targetMilestones.unshift({
+          id: Date.now(),
+          from: fromYm,
+          to: toYm,
+          months: slots.length,
+          target,
+          earned,
+          achieved: target > 0 && earned >= target
+        });
+        save(); renderReports();
+        repTargetInp.focus();
+        showToast('Milestone saved! Now set your next target.');
       });
-      repYearSel.addEventListener('change', renderReports);
+
+      function archiveCurrentTargetIfChanged(newFrom, newTo, newTarget) {
+        const oldFrom = state.targetFrom, oldTo = state.targetTo, oldTarget = Number(state.yearTarget) || 0;
+        if (oldTarget <= 0) return;
+        if (oldFrom === newFrom && oldTo === newTo && oldTarget === newTarget) return;
+        const already = state.targetMilestones.some((m) => m.from === oldFrom && m.to === oldTo && Number(m.target) === oldTarget);
+        if (already) return;
+        const oldSlots = getMonthRangeSlots(oldFrom, oldTo);
+        const earned = state.reportProjects
+          .filter((p) => String(p.month || '') >= oldSlots[0] && String(p.month || '') <= oldSlots[oldSlots.length - 1])
+          .reduce((s, p) => s + (Number(p.amount) || 0), 0);
+        state.targetMilestones.unshift({
+          id: Date.now(),
+          from: oldSlots[0],
+          to: oldSlots[oldSlots.length - 1],
+          months: oldSlots.length,
+          target: oldTarget,
+          earned,
+          achieved: earned >= oldTarget
+        });
+      }
+
+      document.getElementById('repSaveTargetBtn').addEventListener('click', () => {
+        let f = repFromInp.value || '2026-01';
+        let t = repToInp.value || '2026-12';
+        if (f > t) { const tmp = f; f = t; t = tmp; repFromInp.value = f; repToInp.value = t; }
+        const newTarget = Math.max(0, Number(repTargetInp.value) || 0);
+        archiveCurrentTargetIfChanged(f, t, newTarget);
+        state.targetFrom = f;
+        state.targetTo = t;
+        state.yearTarget = newTarget;
+        save(); renderReports(); showToast('Previous target stored & new target saved!');
+      });
+      repYearSel.addEventListener('change', () => {
+        const y = repYearSel.value || '2026';
+        state.targetFrom = y + '-01';
+        state.targetTo = y + '-12';
+        repFromInp.value = state.targetFrom;
+        repToInp.value = state.targetTo;
+        save(); renderReports();
+      });
       repMonthFilterSel.addEventListener('change', renderReports);
       window.addEventListener('resize', () => {
         if (document.getElementById('view-reports').classList.contains('active')) renderReports();
       });
 
-      document.getElementById('repProjForm').addEventListener('submit', (e) => {
+      let editingRepId = null;
+      const repProjForm = document.getElementById('repProjForm');
+      const repFormTitle = document.getElementById('repFormTitle');
+      const repProjSubmitBtn = document.getElementById('repProjSubmitBtn');
+      const repProjCancelBtn = document.getElementById('repProjCancelBtn');
+
+      function startEditRepProj(id) {
+        const p = state.reportProjects.find((x) => x.id === id);
+        if (!p) return;
+        editingRepId = id;
+        document.getElementById('repProjName').value = p.name || '';
+        document.getElementById('repProjLoc').value = p.location || '';
+        document.getElementById('repProjMonth').value = p.month || todayDateStr.slice(0, 7);
+        document.getElementById('repProjAmt').value = p.amount || 0;
+        document.getElementById('repProjDays').value = p.days || '';
+        document.getElementById('repProjNotes').value = p.notes || '';
+        repFormTitle.textContent = 'Edit Project & Income';
+        repProjSubmitBtn.textContent = 'Save Changes';
+        repProjCancelBtn.style.display = 'inline-flex';
+        repProjForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+
+      function resetRepForm(keepMonth) {
+        editingRepId = null;
+        repProjForm.reset();
+        document.getElementById('repProjMonth').value = keepMonth || todayDateStr.slice(0, 7);
+        repFormTitle.textContent = 'Add Completed Project & Income';
+        repProjSubmitBtn.textContent = 'Add Project to Report';
+        repProjCancelBtn.style.display = 'none';
+      }
+      repProjCancelBtn.addEventListener('click', () => resetRepForm());
+
+      repProjForm.addEventListener('submit', (e) => {
         e.preventDefault();
         const mVal = document.getElementById('repProjMonth').value || todayDateStr.slice(0, 7);
-        state.reportProjects.unshift({
-          id: Date.now(),
-          name: clean(document.getElementById('repProjName').value, 100),
-          location: clean(document.getElementById('repProjLoc').value, 100),
-          month: mVal,
-          amount: Math.max(0, Number(document.getElementById('repProjAmt').value) || 0),
-          notes: clean(document.getElementById('repProjNotes').value, 160)
-        });
-        save();
-        if (mVal.slice(0, 4) !== repYearSel.value && ['2025','2026','2027'].includes(mVal.slice(0, 4))) {
-          repYearSel.value = mVal.slice(0, 4);
+        const name = clean(document.getElementById('repProjName').value, 100);
+        const location = clean(document.getElementById('repProjLoc').value, 100);
+        const amount = Math.max(0, Number(document.getElementById('repProjAmt').value) || 0);
+        const days = Math.max(0, Number(document.getElementById('repProjDays').value) || 0);
+        const notes = clean(document.getElementById('repProjNotes').value, 160);
+
+        if (editingRepId !== null) {
+          const existing = state.reportProjects.find((x) => x.id === editingRepId);
+          if (existing) {
+            existing.name = name;
+            existing.location = location;
+            existing.month = mVal;
+            existing.amount = amount;
+            existing.days = days;
+            existing.notes = notes;
+          }
+          showToast('Project changes saved!');
+        } else {
+          state.reportProjects.unshift({ id: Date.now(), name, location, month: mVal, amount, days, notes });
+          showToast('Project income added to report!');
         }
+        if (mVal < state.targetFrom) { state.targetFrom = mVal; repFromInp.value = mVal; }
+        if (mVal > state.targetTo) { state.targetTo = mVal; repToInp.value = mVal; }
+        save();
         renderReports();
-        e.target.reset();
-        document.getElementById('repProjMonth').value = mVal;
-        showToast('Project income added to report!');
+        resetRepForm(mVal);
       });
       renderReports();
     })();
