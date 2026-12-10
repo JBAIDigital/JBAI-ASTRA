@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -635,6 +636,7 @@
           <button type="button" class="btn btn-outline" id="cloudPullBtn">Load from Cloud</button>
           <button type="button" class="btn btn-outline" id="exportCsvBtn">Export CRM &amp; Reports Sheet (.csv)</button>
         </div>
+        <p id="cloudStatusMsg" style="margin:0.65rem 0 0;font-size:0.82rem;color:var(--gold-light);"></p>
       </div>
     </section>
 
@@ -2593,14 +2595,26 @@ headers: buildApiHeaders(secret),
       }
 
       document.getElementById('blRefreshStatusBtn').addEventListener('click', () => {
-        async function pushCloudState(silent) {
-        const sec = getOwnerSecret();
+        function resolveActiveSecret() {
+        const typed = (document.getElementById('cloudOwnerSecret')?.value || document.getElementById('updSecret')?.value || document.getElementById('blOwnerSecret')?.value || '').trim();
+        const sec = typed || getOwnerSecret();
+        if (sec) setOwnerSecret(sec);
+        return sec;
+      }
+
+      async function pushCloudState(silent) {
+        const sec = resolveActiveSecret();
+        const msgEl = document.getElementById('cloudStatusMsg');
         if (!sec) {
-          if (!silent) showToast('Enter APP_OWNER_SECRET first.');
+          if (!silent) {
+            showToast('Enter APP_OWNER_SECRET first.');
+            if (msgEl) msgEl.textContent = 'Please enter your APP_OWNER_SECRET above first.';
+          }
           setCloudBadge('Cloud: Locked');
           return;
         }
         setCloudBadge('Cloud: Saving...');
+        if (!silent && msgEl) msgEl.textContent = 'Saving to Supabase Cloud...';
         try {
           const resp = await fetch(API_BASE + '/api/state', {
             method: 'POST',
@@ -2610,21 +2624,29 @@ headers: buildApiHeaders(secret),
           const data = await resp.json();
           if (resp.ok && data.ok) {
             setCloudBadge('Cloud: Synced ✓', true);
+            if (msgEl) msgEl.textContent = 'Synced to Supabase Cloud at ' + new Date().toLocaleTimeString();
             if (!silent) showToast('All data saved to Supabase Cloud!');
           } else {
-            setCloudBadge('Cloud: ' + (data.error || 'Error'), false);
-            if (!silent) showToast(data.error || 'Cloud save failed');
+            const errTxt = data.error || ('Error ' + resp.status);
+            setCloudBadge('Cloud: ' + errTxt, false);
+            if (msgEl) msgEl.textContent = errTxt;
+            if (!silent) showToast(errTxt);
           }
         } catch (e) {
           setCloudBadge('Cloud: Offline', false);
+          if (!silent && msgEl) msgEl.textContent = 'Server waking up or server.js needs update — try again in 10s.';
           if (!silent) showToast('Cloud server unreachable.');
         }
       }
 
       async function pullCloudState(silent) {
-        const sec = getOwnerSecret();
+        const sec = resolveActiveSecret();
+        const msgEl = document.getElementById('cloudStatusMsg');
         if (!sec) {
-          if (!silent) showToast('Enter APP_OWNER_SECRET first.');
+          if (!silent) {
+            showToast('Enter APP_OWNER_SECRET first.');
+            if (msgEl) msgEl.textContent = 'Please enter your APP_OWNER_SECRET above first.';
+          }
           setCloudBadge('Cloud: Locked');
           return;
         }
@@ -2685,6 +2707,7 @@ headers: buildApiHeaders(secret),
         const el = document.getElementById(id);
         if (!el) return;
         if (getOwnerSecret()) el.value = getOwnerSecret();
+        el.addEventListener('input', () => setOwnerSecret(el.value));
         el.addEventListener('change', () => {
           setOwnerSecret(el.value);
           if (getOwnerSecret()) {
