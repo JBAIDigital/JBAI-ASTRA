@@ -282,6 +282,41 @@ app.post('/api/update-github', verifyOwner, verifyGuard, async (req, res) => {
   }
 });
 
+
+// 7. Astra Cloud Workspace Sync (Supabase astra_state table)
+app.get('/api/state', verifyOwner, async (req, res) => {
+  try {
+    if (!supabase) return res.status(500).json({ error: 'Supabase not configured' });
+    const { data, error } = await supabase
+      .from('astra_state')
+      .select('data,updated_at')
+      .eq('id', 'ceo_main')
+      .maybeSingle();
+    if (error) throw error;
+    res.json({ ok: true, state: data ? data.data : null, updated_at: data ? data.updated_at : null });
+  } catch (err) {
+    res.status(500).json({ error: 'Could not load cloud state' });
+  }
+});
+
+app.post('/api/state', verifyOwner, verifyGuard, async (req, res) => {
+  try {
+    if (!supabase) return res.status(500).json({ error: 'Supabase not configured' });
+    const payload = req.body && req.body.state;
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      return res.status(400).json({ error: 'Invalid state object' });
+    }
+    const nowIso = new Date().toISOString();
+    const { error } = await supabase
+      .from('astra_state')
+      .upsert([{ id: 'ceo_main', data: payload, updated_at: nowIso }], { onConflict: 'id' });
+    if (error) throw error;
+    res.json({ ok: true, updated_at: nowIso });
+  } catch (err) {
+    res.status(500).json({ error: 'Could not save cloud state' });
+  }
+});
+
 const port = process.env.PORT || 3000;
 app.listen(port, () => console.log(`JBAI Astra + BrandLive Auto-Post running on port ${port}`));
 ```
