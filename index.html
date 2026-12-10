@@ -460,6 +460,8 @@
             <button type="button" class="tab-btn" data-view="jbdc-studio">&bull; JBDC Studio Manager</button>
             <button type="button" class="tab-btn" data-view="jbdc-attend">&bull; StudioTrack Attendance</button>
             <button type="button" class="tab-btn" data-view="jbdc-erp">&bull; JBDC CloudERP</button>
+        <button type="button" class="tab-btn" data-view="jbdc-crm">&bull; JBDC CRM</button>
+            <button type="button" class="tab-btn" data-view="jbdc-crm">&bull; JBDC CRM</button>
           </div>
         </div>
 
@@ -615,6 +617,25 @@
         </div>
         <button type="button" class="btn btn-gold" id="saveMemBtn">Save Memory</button>
       </div>
+
+      <div class="card" style="margin-top:1.2rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:0.85rem;">
+          <div>
+            <h3 style="margin-bottom:0.2rem;">Cloud Database Sync (Supabase) &amp; Sheet Export</h3>
+            <p style="margin:0;color:var(--muted);font-size:0.84rem;">Auto-saves all Contacts, CRM Leads, 5+ Reports Projects, Targets, Batches &amp; Tasks to Supabase Cloud.</p>
+          </div>
+          <span class="pill" id="cloudSyncBadge">Cloud: Locked</span>
+        </div>
+        <div class="field" style="max-width:360px;">
+          <label for="cloudOwnerSecret">Owner Secret (APP_OWNER_SECRET)</label>
+          <input id="cloudOwnerSecret" type="password" placeholder="Enter APP_OWNER_SECRET to enable Cloud Sync">
+        </div>
+        <div style="display:flex;gap:0.55rem;flex-wrap:wrap;">
+          <button type="button" class="btn btn-gold" id="cloudPushBtn">Save Now to Cloud</button>
+          <button type="button" class="btn btn-outline" id="cloudPullBtn">Load from Cloud</button>
+          <button type="button" class="btn btn-outline" id="exportCsvBtn">Export CRM &amp; Reports Sheet (.csv)</button>
+        </div>
+      </div>
     </section>
 
     <!-- VIEW: DAILY BRIEFS & INTEGRATIONS -->
@@ -729,6 +750,23 @@
           </div>
         </div>
         <iframe id="frame-jbdc-erp" class="astra-embed" data-src="https://jbdcerp-1.vercel.app/" title="JBDC CloudERP" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" referrerpolicy="strict-origin-when-cross-origin" allow="clipboard-read; clipboard-write"></iframe>
+      </div>
+    </section>
+
+    <!-- VIEW: JBDC CRM (EMBEDDED AS-IS) -->
+    <section id="view-jbdc-crm" class="view">
+      <div class="card">
+        <div class="embed-head">
+          <div>
+            <h3 style="margin-bottom:0.2rem;">JBDC CRM (Jhankar Beat Dance Company)</h3>
+            <p style="margin:0;color:var(--muted);font-size:0.82rem;">Embedded Jhankar Beat Dance Company CRM inside your JBDC menu.</p>
+          </div>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline" data-reload-frame="frame-jbdc-crm">Reload</button>
+            <a class="btn btn-gold" href="https://jjhankar-beat-dance-company-crm.onhercules.app/" target="_blank" rel="noopener noreferrer">Open Full View &#8599;</a>
+          </div>
+        </div>
+        <iframe id="frame-jbdc-crm" class="astra-embed" data-src="https://jjhankar-beat-dance-company-crm.onhercules.app/" title="JBDC CRM" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" referrerpolicy="strict-origin-when-cross-origin" allow="clipboard-read; clipboard-write"></iframe>
       </div>
     </section>
 
@@ -1252,7 +1290,7 @@
           if (v) sessionStorage.setItem(SESSION_SEC_KEY, v);
           else sessionStorage.removeItem(SESSION_SEC_KEY);
         } catch (e) {}
-        ['updSecret', 'blOwnerSecret'].forEach((id) => {
+        ['updSecret', 'blOwnerSecret', 'cloudOwnerSecret'].forEach((id) => {
           const el = document.getElementById(id);
           if (el && el.value.trim() !== v) el.value = v;
         });
@@ -1387,7 +1425,22 @@
         if (raw) state = JSON.parse(raw);
       } catch (e) {}
       if (!state.voiceLang) state.voiceLang = 'hi-IN';
-      function save() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {} }
+      let cloudSaveTimer = null;
+      function setCloudBadge(txt, ok) {
+        const b = document.getElementById('cloudSyncBadge');
+        if (!b) return;
+        b.textContent = txt;
+        b.className = 'pill ' + (ok === true ? 'pill-ok' : (ok === false ? 'pill-err' : ''));
+      }
+      function scheduleCloudSave() {
+        if (!getOwnerSecret()) return;
+        clearTimeout(cloudSaveTimer);
+        cloudSaveTimer = setTimeout(() => { pushCloudState(true); }, 1400);
+      }
+      function save() {
+        try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {}
+        scheduleCloudSave();
+      }
 
       // Mobile Left 3-Line Drawer
       const mobDrawer = document.getElementById('mobDrawer');
@@ -1414,7 +1467,7 @@
 
       // Tabs (syncs desktop + mobile drawer + Office/JBDC/JBDM parent highlight + lazy iframe load)
       const OFFICE_VIEWS = ['team', 'updater', 'brandlive', 'crm'];
-      const JBDC_VIEWS = ['batches', 'reviews', 'jbdc-studio', 'jbdc-attend', 'jbdc-erp'];
+      const JBDC_VIEWS = ['batches', 'reviews', 'jbdc-studio', 'jbdc-attend', 'jbdc-erp', 'jbdc-crm'];
       const JBDM_VIEWS = ['jbdm-hub'];
       document.querySelectorAll('.tab-btn').forEach((b) => {
         b.addEventListener('click', () => {
@@ -2540,12 +2593,109 @@ headers: buildApiHeaders(secret),
       }
 
       document.getElementById('blRefreshStatusBtn').addEventListener('click', () => {
-        ['updSecret', 'blOwnerSecret'].forEach((id) => {
+        async function pushCloudState(silent) {
+        const sec = getOwnerSecret();
+        if (!sec) {
+          if (!silent) showToast('Enter APP_OWNER_SECRET first.');
+          setCloudBadge('Cloud: Locked');
+          return;
+        }
+        setCloudBadge('Cloud: Saving...');
+        try {
+          const resp = await fetch(API_BASE + '/api/state', {
+            method: 'POST',
+            headers: buildApiHeaders(sec),
+            body: JSON.stringify({ state })
+          });
+          const data = await resp.json();
+          if (resp.ok && data.ok) {
+            setCloudBadge('Cloud: Synced ✓', true);
+            if (!silent) showToast('All data saved to Supabase Cloud!');
+          } else {
+            setCloudBadge('Cloud: ' + (data.error || 'Error'), false);
+            if (!silent) showToast(data.error || 'Cloud save failed');
+          }
+        } catch (e) {
+          setCloudBadge('Cloud: Offline', false);
+          if (!silent) showToast('Cloud server unreachable.');
+        }
+      }
+
+      async function pullCloudState(silent) {
+        const sec = getOwnerSecret();
+        if (!sec) {
+          if (!silent) showToast('Enter APP_OWNER_SECRET first.');
+          setCloudBadge('Cloud: Locked');
+          return;
+        }
+        setCloudBadge('Cloud: Loading...');
+        try {
+          const resp = await fetch(API_BASE + '/api/state', { headers: buildApiHeaders(sec) });
+          const data = await resp.json();
+          if (resp.ok && data.ok && data.state && typeof data.state === 'object') {
+            state = Object.assign({}, state, data.state);
+            try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {}
+            renderChat(); renderTasks(); renderBatches(); renderTeamOrders();
+            renderCrm(); renderReports(); renderBlQueue();
+            document.getElementById('memName').value = state.memory?.name || '';
+            document.getElementById('memNiche').value = state.memory?.niche || '';
+            document.getElementById('memPhone').value = state.memory?.phone || '';
+            document.getElementById('memCity').value = state.memory?.city || '';
+            repTargetInp.value = state.yearTarget || 1200000;
+            repFromInp.value = state.targetFrom || '2026-01';
+            repToInp.value = state.targetTo || '2026-12';
+            setCloudBadge('Cloud: Synced ✓', true);
+            if (!silent) showToast('Loaded latest data from Cloud!');
+          } else if (resp.ok && data.ok && !data.state) {
+            setCloudBadge('Cloud: Empty (Save to initialize)');
+            if (!silent) pushCloudState(false);
+          } else {
+            setCloudBadge('Cloud: ' + (data.error || 'Auth Error'), false);
+            if (!silent) showToast(data.error || 'Could not load cloud data.');
+          }
+        } catch (e) {
+          setCloudBadge('Cloud: Offline', false);
+          if (!silent) showToast('Cloud server unreachable.');
+        }
+      }
+
+      document.getElementById('cloudPushBtn').addEventListener('click', () => pushCloudState(false));
+      document.getElementById('cloudPullBtn').addEventListener('click', () => pullCloudState(false));
+      document.getElementById('exportCsvBtn').addEventListener('click', () => {
+        const csvEsc = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+        const rows = [['Type', 'Name', 'Phone / Location', 'Service / Month', 'Status / Class Days', 'Notes', 'Amount (INR)']];
+        (state.crm || []).forEach((l) => {
+          rows.push(['CRM Lead', l.name, l.phone, l.biz, l.status, l.notes || '', '']);
+        });
+        (state.reportProjects || []).forEach((p) => {
+          rows.push(['Report Project', p.name, p.location, p.month, (p.days || 0) + ' Days', p.notes || '', p.amount || 0]);
+        });
+        const csv = '\uFEFF' + rows.map((r) => r.map(csvEsc).join(',')).join('\r\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'jbai-astra-cloud-sheet-' + todayDateStr + '.csv';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Cloud Sheet (.csv) downloaded!');
+      });
+
+      ['updSecret', 'blOwnerSecret', 'cloudOwnerSecret'].forEach((id) => {
         const el = document.getElementById(id);
         if (!el) return;
         if (getOwnerSecret()) el.value = getOwnerSecret();
-        el.addEventListener('change', () => setOwnerSecret(el.value));
+        el.addEventListener('change', () => {
+          setOwnerSecret(el.value);
+          if (getOwnerSecret()) {
+            loadSocialStatus();
+            pullCloudState(true);
+          } else {
+            setCloudBadge('Cloud: Locked');
+          }
+        });
       });
+      if (getOwnerSecret()) pullCloudState(true);
       loadSocialStatus();
         showToast('Refreshed social status!');
       });
