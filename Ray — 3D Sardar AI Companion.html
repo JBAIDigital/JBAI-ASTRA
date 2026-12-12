@@ -1,0 +1,2347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Ray — 3D Sardar AI Companion</title>
+  <style>
+    :root {
+      --bg: #120e0b;
+      --panel: rgba(16, 14, 18, 0.80);
+      --border: rgba(240, 201, 92, 0.30);
+      --gold: #f0c95c;
+      --text: #f8f5f0;
+      --muted: #b8b0a4;
+      --green: #22c55e;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+    #stage { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+
+    .topbar {
+      position: fixed; top: 14px; left: 14px; right: 14px; z-index: 20;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      pointer-events: none;
+    }
+    .brand {
+      pointer-events: auto; display: flex; align-items: center; gap: 10px;
+      background: var(--panel); backdrop-filter: blur(14px);
+      border: 1px solid var(--border); border-radius: 999px; padding: 8px 16px;
+    }
+    .brand-dot {
+      width: 10px; height: 10px; border-radius: 50%; background: var(--green);
+      box-shadow: 0 0 10px var(--green); transition: 0.25s;
+    }
+    .brand-dot.listening { background: var(--red); box-shadow: 0 0 14px var(--red); animation: pulse 1.2s infinite; }
+    .brand-dot.speaking { background: var(--gold); box-shadow: 0 0 14px var(--gold); }
+    @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.35); opacity: 0.65; } }
+
+    .brand h1 { font-size: 0.92rem; font-weight: 700; color: var(--gold); letter-spacing: 0.3px; }
+    .brand span { font-size: 0.72rem; color: var(--muted); display: block; }
+
+    .mic-pill {
+      pointer-events: auto; display: flex; align-items: center; gap: 8px;
+      background: var(--panel); backdrop-filter: blur(14px);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 8px 16px; color: var(--text); font-size: 0.82rem; font-weight: 600;
+      cursor: pointer; transition: 0.2s;
+    }
+    .mic-pill:hover { border-color: var(--gold); background: rgba(240, 201, 92, 0.14); }
+    .mic-pill.active { border-color: var(--red); background: rgba(239, 68, 68, 0.22); color: #fecaca; }
+
+    .side-nav {
+      position: fixed; top: 50%; transform: translateY(-50%); z-index: 20;
+      width: 46px; height: 64px; border-radius: 16px;
+      background: var(--panel); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); color: var(--gold);
+      font-size: 1.35rem; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      transition: 0.18s; user-select: none; -webkit-tap-highlight-color: transparent;
+    }
+    .side-nav:hover, .side-nav:active {
+      background: rgba(240, 201, 92, 0.22); border-color: var(--gold); transform: translateY(-50%) scale(1.06);
+    }
+    #moveLeftBtn { left: 12px; }
+    #moveRightBtn { right: 12px; }
+
+    .hud-bottom {
+      position: fixed; left: 14px; right: 14px; bottom: 14px; z-index: 20;
+      display: flex; flex-direction: column; gap: 8px; max-width: 640px; margin: 0 auto;
+      pointer-events: none;
+    }
+    .subtitle-card {
+      pointer-events: auto; background: var(--panel); backdrop-filter: blur(16px);
+      border: 1px solid var(--border); border-radius: 18px; padding: 12px 16px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+    }
+    .heard-line {
+      font-size: 0.75rem; color: var(--muted); margin-bottom: 4px;
+      min-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .reply-line {
+      font-size: 0.92rem; line-height: 1.45; color: #ffffff; max-height: 86px; overflow-y: auto;
+    }
+    .reply-line strong { color: var(--gold); }
+    .chat-row { display: flex; gap: 8px; margin-top: 8px; }
+    .chat-row input {
+      flex: 1; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16);
+      color: var(--text); padding: 8px 12px; border-radius: 12px; font-size: 0.84rem; outline: none;
+    }
+    .chat-row input:focus { border-color: var(--gold); }
+    .chat-row button {
+      border: 1px solid var(--border); background: rgba(240, 201, 92, 0.16); color: var(--gold);
+      padding: 8px 14px; border-radius: 12px; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    }
+    .chat-row button:hover { background: var(--gold); color: #111827; }
+
+    body.overlay-mode { background: transparent !important; }
+    body.overlay-mode .topbar,
+    body.overlay-mode .side-nav,
+    body.overlay-mode .hud-bottom { display: none !important; }
+
+  </style>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-dot" id="statusDot"></div>
+      <div>
+        <h1>RAY &bull; Rayansh Singh</h1>
+        <span id="statusText">Sitting on Couch &bull; Drag to Rotate 3D</span>
+      </div>
+    </div>
+    <button type="button" class="mic-pill" id="micToggleBtn">
+      <span id="micIcon">&#x1F399;&#xFE0F;</span>
+      <span id="micLabel">Tap to Start Voice</span>
+    </button>
+  </div>
+
+  <button type="button" class="side-nav" id="moveLeftBtn" title="Walk Left">&#9664;</button>
+  <button type="button" class="side-nav" id="moveRightBtn" title="Walk Right">&#9654;</button>
+
+  <div class="hud-bottom">
+    <div class="subtitle-card">
+      <div class="heard-line" id="heardLine">Drag screen to rotate 3D &bull; &larr;/&rarr; or voice ("Walk", "Baitho", "Dance", "Game")</div>
+      <div class="reply-line" id="replyLine"><strong>Ray:</strong> Sat Sri Akal Boss! Main aapka dashing Sardar bhai Ray hoon — drag karke 3D dekho, ya voice aur side buttons se mujhe walk, sit, Bhangra, aur game ke liye command do!</div>
+      <div class="chat-row">
+        <input type="text" id="textInput" placeholder="Ya yahan command type karein (e.g. left, right, walk, baitho, dance, game)..." autocomplete="off">
+        <button type="button" id="sendBtn">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    // ==================== 1. RENDERER, SCENE, CAMERA & COZY LIGHTING ====================
+    var canvas = document.getElementById('stage');
+    var IS_OVERLAY = new URLSearchParams(window.location.search).get('overlay') === '1';
+    if (IS_OVERLAY) document.body.classList.add('overlay-mode');
+    var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    if (IS_OVERLAY) renderer.setClearColor(0x000000, 0);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+
+    var scene = new THREE.Scene();
+    if (!IS_OVERLAY) {
+      scene.background = new THREE.Color(0x16120f);
+      scene.fog = new THREE.FogExp2(0x16120f, 0.032);
+    }
+
+    var camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 60);
+    camera.position.set(0.18, 1.58, 4.15);
+
+    var controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.target.set(0, 1.04, -0.1);
+    controls.minDistance = 1.85;
+    controls.maxDistance = 7.0;
+    controls.maxPolarAngle = Math.PI * 0.49;
+    controls.minPolarAngle = Math.PI * 0.12;
+
+    var hemi = new THREE.HemisphereLight(0xffe9ce, 0x261d17, 0.88);
+    scene.add(hemi);
+
+    var keyLight = new THREE.DirectionalLight(0xfff1df, 1.25);
+    keyLight.position.set(2.8, 4.8, 3.8);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.bias = -0.0005;
+    keyLight.shadow.camera.near = 0.5;
+    keyLight.shadow.camera.far = 16;
+    keyLight.shadow.camera.left = -4.5;
+    keyLight.shadow.camera.right = 4.5;
+    keyLight.shadow.camera.top = 4.5;
+    keyLight.shadow.camera.bottom = -4.5;
+    scene.add(keyLight);
+
+    var rimLight = new THREE.DirectionalLight(0x7aa2f7, 0.48);
+    rimLight.position.set(-3.2, 3.0, -2.5);
+    scene.add(rimLight);
+
+    var lampLight = new THREE.PointLight(0xffb86b, 1.65, 8.5, 1.5);
+    lampLight.position.set(-1.95, 1.92, -1.25);
+    scene.add(lampLight);
+
+    // ==================== 2. TEXTURES ====================
+    function makeWoodTexture() {
+      var c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      var g = c.getContext('2d');
+      g.fillStyle = '#4a3121';
+      g.fillRect(0, 0, 512, 512);
+      for (var y = 0; y < 512; y += 64) {
+        g.fillStyle = (y / 64) % 2 === 0 ? '#553826' : '#442c1d';
+        g.fillRect(0, y, 512, 62);
+        g.fillStyle = 'rgba(20, 10, 5, 0.35)';
+        g.fillRect(0, y + 62, 512, 2);
+      }
+      var tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(4, 4);
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+
+    function makeChestLogoTexture() {
+      var c = document.createElement('canvas');
+      c.width = 512; c.height = 256;
+      var g = c.getContext('2d');
+      g.clearRect(0, 0, 512, 256);
+      g.save();
+      g.fillStyle = '#f5f0e6';
+      g.shadowColor = 'rgba(0,0,0,0.45)';
+      g.shadowBlur = 10;
+      g.font = 'italic 700 138px "Brush Script MT", "Segoe Script", "Georgia", cursive';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('Ray', 256, 132);
+      g.restore();
+      var tex = new THREE.CanvasTexture(c);
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+
+    function makeFabricTexture(baseHex, speckHex) {
+      var c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      var g = c.getContext('2d');
+      g.fillStyle = baseHex;
+      g.fillRect(0, 0, 256, 256);
+      for (var i = 0; i < 2000; i++) {
+        g.fillStyle = speckHex;
+        g.fillRect(Math.random() * 256, Math.random() * 256, 1.5, 1.5);
+      }
+      var tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 3);
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+
+    function createRoundedBox(w, h, d, r, mat) {
+      var shape = new THREE.Shape();
+      var hw = w / 2 - r, hh = h / 2 - r;
+      shape.moveTo(-hw, -h / 2);
+      shape.lineTo(hw, -h / 2);
+      shape.quadraticCurveTo(w / 2, -h / 2, w / 2, -hh);
+      shape.lineTo(w / 2, hh);
+      shape.quadraticCurveTo(w / 2, h / 2, hw, h / 2);
+      shape.lineTo(-hw, h / 2);
+      shape.quadraticCurveTo(-w / 2, h / 2, -w / 2, hh);
+      shape.lineTo(-w / 2, -hh);
+      shape.quadraticCurveTo(-w / 2, -h / 2, -hw, -h / 2);
+      var geo = new THREE.ExtrudeGeometry(shape, {
+        depth: d - r * 2, bevelEnabled: true, bevelSegments: 4, steps: 1, bevelSize: r, bevelThickness: r
+      });
+      geo.center();
+      var m = new THREE.Mesh(geo, mat);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      return m;
+    }
+
+    // ==================== 3. COZY 3D ROOM ====================
+    var floor = new THREE.Mesh(
+      new THREE.CircleGeometry(9.5, 64),
+      new THREE.MeshStandardMaterial({ map: makeWoodTexture(), roughness: 0.65, metalness: 0.05 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    var backWall = new THREE.Mesh(
+      new THREE.CylinderGeometry(8.2, 8.2, 5.2, 48, 1, true, Math.PI * 0.68, Math.PI * 0.64),
+      new THREE.MeshStandardMaterial({ color: 0x3b312a, roughness: 0.92, side: THREE.BackSide })
+    );
+    backWall.position.y = 2.6;
+    scene.add(backWall);
+
+    // Grey Couch
+    var sofaGroup = new THREE.Group();
+    sofaGroup.position.set(0, 0, -0.82);
+    var sofaMat = new THREE.MeshStandardMaterial({
+      map: makeFabricTexture('#6e737b', 'rgba(255,255,255,0.06)'), roughness: 0.88
+    });
+    var sofaBase = createRoundedBox(2.42, 0.24, 0.96, 0.06, sofaMat);
+    sofaBase.position.set(0, 0.24, 0);
+    sofaGroup.add(sofaBase);
+    var seatL = createRoundedBox(1.04, 0.16, 0.86, 0.055, sofaMat);
+    seatL.position.set(-0.53, 0.41, 0.04);
+    sofaGroup.add(seatL);
+    var seatR = createRoundedBox(1.04, 0.16, 0.86, 0.055, sofaMat);
+    seatR.position.set(0.53, 0.41, 0.04);
+    sofaGroup.add(seatR);
+    var backMain = createRoundedBox(2.42, 0.74, 0.24, 0.07, sofaMat);
+    backMain.position.set(0, 0.67, -0.37);
+    sofaGroup.add(backMain);
+    var backCushL = createRoundedBox(1.0, 0.48, 0.18, 0.06, sofaMat);
+    backCushL.position.set(-0.53, 0.73, -0.22);
+    backCushL.rotation.x = -0.1;
+    sofaGroup.add(backCushL);
+    var backCushR = createRoundedBox(1.0, 0.48, 0.18, 0.06, sofaMat);
+    backCushR.position.set(0.53, 0.73, -0.22);
+    backCushR.rotation.x = -0.1;
+    sofaGroup.add(backCushR);
+    var armL = createRoundedBox(0.22, 0.54, 0.94, 0.07, sofaMat);
+    armL.position.set(-1.14, 0.49, 0);
+    sofaGroup.add(armL);
+    var armR = createRoundedBox(0.22, 0.54, 0.94, 0.07, sofaMat);
+    armR.position.set(1.14, 0.49, 0);
+    sofaGroup.add(armR);
+    var woodLegMat = new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.5 });
+    [[-1.08, -0.36], [1.08, -0.36], [-1.08, 0.36], [1.08, 0.36]].forEach(function (p) {
+      var leg = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.02, 0.14, 16), woodLegMat);
+      leg.position.set(p[0], 0.07, p[1]);
+      leg.castShadow = true;
+      sofaGroup.add(leg);
+    });
+    scene.add(sofaGroup);
+
+    // Warm Floor Lamp
+    var lampGroup = new THREE.Group();
+    lampGroup.position.set(-1.95, 0, -1.25);
+    var brassMat = new THREE.MeshStandardMaterial({ color: 0xb89552, metalness: 0.7, roughness: 0.3 });
+    var lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 0.04, 32), brassMat);
+    lampBase.position.y = 0.02;
+    lampGroup.add(lampBase);
+    var lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 1.85, 16), brassMat);
+    lampPole.position.y = 0.94;
+    lampGroup.add(lampPole);
+    var shadeMat = new THREE.MeshStandardMaterial({
+      color: 0xffe4b8, emissive: 0xffa94d, emissiveIntensity: 0.9, roughness: 0.7, side: THREE.DoubleSide
+    });
+    var shade = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.30, 0.34, 32, 1, true), shadeMat);
+    shade.position.y = 1.94;
+    lampGroup.add(shade);
+    scene.add(lampGroup);
+
+    // Bookshelf
+    var shelfGroup = new THREE.Group();
+    shelfGroup.position.set(2.15, 0, -1.65);
+    shelfGroup.rotation.y = -0.35;
+    var shelfWood = new THREE.MeshStandardMaterial({ color: 0x4b2f1d, roughness: 0.65 });
+    var shelfFrame = createRoundedBox(0.95, 2.0, 0.32, 0.02, shelfWood);
+    shelfFrame.position.y = 1.0;
+    shelfGroup.add(shelfFrame);
+    var bookColors = [0x2b4c7e, 0x8b2e2e, 0x2f6b4f, 0xc28e3a, 0x4f3b6b];
+    [0.52, 0.98, 1.44].forEach(function (sy, rowIdx) {
+      for (var b = 0; b < 7; b++) {
+        var bh = 0.22 + ((b + rowIdx) % 3) * 0.04;
+        var book = createRoundedBox(0.075, bh, 0.22, 0.01, new THREE.MeshStandardMaterial({
+          color: bookColors[(b + rowIdx) % bookColors.length], roughness: 0.6
+        }));
+        book.position.set(-0.3 + b * 0.095, sy + bh / 2 - 0.08, 0.08);
+        shelfGroup.add(book);
+      }
+    });
+    scene.add(shelfGroup);
+
+    // Interactive 3D Prop for Pick Up / Pick Down
+    var propHomePos = new THREE.Vector3(-0.48, 0.0, 0.58);
+    var pickProp = new THREE.Group();
+    pickProp.position.copy(propHomePos);
+    var propBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.055, 0.042, 0.13, 24),
+      new THREE.MeshStandardMaterial({ color: 0xe6b84c, metalness: 0.85, roughness: 0.22 })
+    );
+    propBody.position.y = 0.065;
+    propBody.castShadow = true;
+    pickProp.add(propBody);
+    var propRim = new THREE.Mesh(
+      new THREE.TorusGeometry(0.055, 0.008, 12, 24),
+      new THREE.MeshStandardMaterial({ color: 0xfff0b3, metalness: 0.9, roughness: 0.15 })
+    );
+    propRim.rotation.x = Math.PI / 2;
+    propRim.position.y = 0.13;
+    pickProp.add(propRim);
+    scene.add(pickProp);
+    var holdingProp = false;
+
+    // Pull-up Bar Rig (visible during pull-up workouts)
+    var pullupRig = new THREE.Group();
+    pullupRig.position.set(0, 0, 0.72);
+    pullupRig.visible = false;
+    var steelMat = new THREE.MeshStandardMaterial({ color: 0x22262e, metalness: 0.85, roughness: 0.25 });
+    var postL = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 2.38, 16), steelMat);
+    postL.position.set(-0.72, 1.19, 0);
+    pullupRig.add(postL);
+    var postR = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 2.38, 16), steelMat);
+    postR.position.set(0.72, 1.19, 0);
+    pullupRig.add(postR);
+    var topBar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.52, 20), goldMat);
+    topBar.rotation.z = Math.PI / 2;
+    topBar.position.set(0, 2.32, 0);
+    pullupRig.add(topBar);
+    scene.add(pullupRig);
+
+    // ==================== 4. TALL, MUSCULAR, DASHING 3D SARDAR RAY ====================
+    // Helper: create organic muscular LatheGeometry from [y, radius] pairs (origin at top=0, going down to -length)
+    function makeMuscleLathe(profilePoints, segments) {
+      var pts = profilePoints.map(function (p) { return new THREE.Vector2(p[1], p[0]); });
+      var geo = new THREE.LatheGeometry(pts, segments || 32);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    var rayRoot = new THREE.Group();
+    // Tall heroic stature (~1.86m)
+    rayRoot.scale.set(1.06, 1.08, 1.06);
+    scene.add(rayRoot);
+
+    var skinMat = new THREE.MeshStandardMaterial({ color: 0xc28152, roughness: 0.44, metalness: 0.03 });
+    var chestLogoMat = new THREE.MeshStandardMaterial({ map: makeChestLogoTexture(), transparent: true, roughness: 0.65, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    var sleeveMat = new THREE.MeshStandardMaterial({ color: 0x172540, roughness: 0.76 });
+    var jeansMat = new THREE.MeshStandardMaterial({
+      map: makeFabricTexture('#1c2434', 'rgba(255,255,255,0.04)'), roughness: 0.84
+    });
+    var shoeMat = new THREE.MeshStandardMaterial({ color: 0x454b54, roughness: 0.68 });
+    var soleMat = new THREE.MeshStandardMaterial({ color: 0xe9e7e1, roughness: 0.55 });
+    var turbanMat = new THREE.MeshStandardMaterial({
+      map: makeFabricTexture('#193360', 'rgba(255,255,255,0.04)'), roughness: 0.64
+    });
+    var patkaMat = new THREE.MeshStandardMaterial({ color: 0x0f131b, roughness: 0.85 });
+    var hairMat = new THREE.MeshStandardMaterial({ color: 0x141213, roughness: 0.78 });
+    var goldMat = new THREE.MeshStandardMaterial({ color: 0xebb948, metalness: 0.92, roughness: 0.16 });
+
+    var pelvis = new THREE.Group();
+    pelvis.position.set(0, 0.92, 0);
+    rayRoot.add(pelvis);
+
+    var hipMesh = new THREE.Mesh(new THREE.SphereGeometry(0.20, 32, 24), jeansMat);
+    hipMesh.scale.set(1.16, 0.76, 0.88);
+    hipMesh.castShadow = true;
+    pelvis.add(hipMesh);
+
+    // Broad V-Taper Bodybuilder Torso ("Hatta-Katta")
+    var torsoGroup = new THREE.Group();
+    torsoGroup.position.set(0, 0.04, 0);
+    pelvis.add(torsoGroup);
+
+    var torsoProfile = [
+      [0.00, 0.01],
+      [0.02, 0.175], // athletic waist
+      [0.14, 0.172],
+      [0.26, 0.205], // lats flare
+      [0.39, 0.245], // broad chest
+      [0.47, 0.235], // broad shoulders
+      [0.53, 0.125],
+      [0.55, 0.01]
+    ];
+    var torsoMesh = new THREE.Mesh(makeMuscleLathe(torsoProfile, 44), sleeveMat);
+    torsoMesh.scale.set(1.16, 1.0, 0.76);
+    torsoMesh.castShadow = true;
+    torsoGroup.add(torsoMesh);
+
+    // Front-facing curved chest decal so 'Ray' is 100% centered and readable
+    var chestDecalGeo = new THREE.CylinderGeometry(0.245, 0.228, 0.16, 32, 1, true, -0.58, 1.16);
+    var chestDecal = new THREE.Mesh(chestDecalGeo, chestLogoMat);
+    chestDecal.scale.set(1.06, 1.0, 0.72);
+    chestDecal.position.set(0, 0.34, 0.028);
+    torsoGroup.add(chestDecal);
+
+    // Subtle sculpted chest pecs under T-shirt
+    [-1, 1].forEach(function (side) {
+      var pec = new THREE.Mesh(new THREE.SphereGeometry(0.115, 24, 20), sleeveMat);
+      pec.scale.set(1.08, 0.78, 0.65);
+      pec.position.set(side * 0.095, 0.36, 0.105);
+      torsoGroup.add(pec);
+    });
+
+    // Strong Muscular Neck & Traps
+    var traps = new THREE.Mesh(new THREE.SphereGeometry(0.135, 24, 18), sleeveMat);
+    traps.scale.set(1.45, 0.48, 0.85);
+    traps.position.set(0, 0.525, 0.0);
+    torsoGroup.add(traps);
+
+    var neck = new THREE.Mesh(
+      makeMuscleLathe([[0, 0.072], [0.06, 0.066], [0.13, 0.074]], 24),
+      skinMat
+    );
+    neck.position.set(0, 0.53, 0.01);
+    neck.castShadow = true;
+    torsoGroup.add(neck);
+
+    // ==================== DASHING HANDSOME SARDAR HEAD & ROYAL PAGDI ====================
+    var headGroup = new THREE.Group();
+    headGroup.position.set(0, 0.73, 0.015);
+    torsoGroup.add(headGroup);
+
+    // Proportional sculpted cranium + strong jawline (NOT cartoony/champu)
+    var cranium = new THREE.Mesh(new THREE.SphereGeometry(0.150, 44, 36), skinMat);
+    cranium.scale.set(0.92, 1.12, 1.0);
+    cranium.castShadow = true;
+    headGroup.add(cranium);
+
+    var jaw = new THREE.Mesh(new THREE.SphereGeometry(0.118, 32, 24), skinMat);
+    jaw.scale.set(0.92, 0.82, 0.96);
+    jaw.position.set(0, -0.068, 0.028);
+    headGroup.add(jaw);
+
+    // Ears
+    [-1, 1].forEach(function (side) {
+      var ear = new THREE.Mesh(new THREE.SphereGeometry(0.032, 18, 16), skinMat);
+      ear.scale.set(0.45, 1.15, 0.72);
+      ear.position.set(side * 0.140, 0.0, -0.01);
+      headGroup.add(ear);
+    });
+
+    // Proportional Confident Eyes (NOT oversized cartoon eyes)
+    var scleraMat = new THREE.MeshStandardMaterial({ color: 0xfbf9f4, roughness: 0.18 });
+    var irisMat = new THREE.MeshStandardMaterial({ color: 0x351b0c, roughness: 0.15 });
+    var pupilMat = new THREE.MeshBasicMaterial({ color: 0x090504 });
+    var catchMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+    var eyelids = [];
+    [-1, 1].forEach(function (side) {
+      var eyeGrp = new THREE.Group();
+      eyeGrp.position.set(side * 0.048, 0.022, 0.132);
+      headGroup.add(eyeGrp);
+
+      var sclera = new THREE.Mesh(new THREE.SphereGeometry(0.020, 24, 20), scleraMat);
+      sclera.scale.set(1.18, 0.82, 0.65);
+      eyeGrp.add(sclera);
+
+      var iris = new THREE.Mesh(new THREE.SphereGeometry(0.012, 20, 18), irisMat);
+      iris.position.set(0, 0, 0.009);
+      iris.scale.set(1, 1, 0.6);
+      eyeGrp.add(iris);
+
+      var pupil = new THREE.Mesh(new THREE.SphereGeometry(0.0065, 16, 14), pupilMat);
+      pupil.position.set(0, 0, 0.013);
+      pupil.scale.set(1, 1, 0.5);
+      eyeGrp.add(pupil);
+
+      var catchlight = new THREE.Mesh(new THREE.SphereGeometry(0.003, 10, 10), catchMat);
+      catchlight.position.set(0.0038, 0.0038, 0.015);
+      eyeGrp.add(catchlight);
+
+      var lid = new THREE.Mesh(
+        new THREE.SphereGeometry(0.0215, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.5),
+        skinMat
+      );
+      lid.scale.set(1.2, 0.85, 0.68);
+      lid.rotation.x = -0.85;
+      eyeGrp.add(lid);
+      eyelids.push(lid);
+
+      // Strong expressive eyebrows
+      var browCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(side * 0.018, 0.054, 0.140),
+        new THREE.Vector3(side * 0.048, 0.061, 0.142),
+        new THREE.Vector3(side * 0.078, 0.051, 0.128)
+      ]);
+      var brow = new THREE.Mesh(new THREE.TubeGeometry(browCurve, 14, 0.0068, 10, false), hairMat);
+      headGroup.add(brow);
+    });
+
+    // Sculpted Nose Bridge
+    var nose = new THREE.Mesh(new THREE.SphereGeometry(0.020, 20, 18), skinMat);
+    nose.scale.set(0.82, 1.35, 1.15);
+    nose.position.set(0, -0.006, 0.150);
+    headGroup.add(nose);
+
+    // Confident Happy Smile + Lip-Sync
+    var mouthGroup = new THREE.Group();
+    mouthGroup.position.set(0, -0.058, 0.132);
+    headGroup.add(mouthGroup);
+
+    var mouthInner = new THREE.Mesh(
+      new THREE.SphereGeometry(0.028, 22, 16),
+      new THREE.MeshStandardMaterial({ color: 0x56181a, roughness: 0.7 })
+    );
+    mouthInner.scale.set(1.35, 0.32, 0.45);
+    mouthGroup.add(mouthInner);
+
+    var teeth = new THREE.Mesh(
+      new THREE.SphereGeometry(0.025, 22, 14),
+      new THREE.MeshStandardMaterial({ color: 0xfbf8f3, roughness: 0.22 })
+    );
+    teeth.scale.set(1.25, 0.24, 0.42);
+    teeth.position.set(0, 0.005, 0.005);
+    mouthGroup.add(teeth);
+
+    // Sharp Royal Curled Mustache
+    [-1, 1].forEach(function (side) {
+      var stacheCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, -0.036, 0.145),
+        new THREE.Vector3(side * 0.032, -0.039, 0.145),
+        new THREE.Vector3(side * 0.060, -0.036, 0.132),
+        new THREE.Vector3(side * 0.078, -0.020, 0.122)
+      ]);
+      var stache = new THREE.Mesh(new THREE.TubeGeometry(stacheCurve, 20, 0.0095, 12, false), hairMat);
+      headGroup.add(stache);
+    });
+
+    // Well-Groomed Full Beard
+    var beardChin = new THREE.Mesh(new THREE.SphereGeometry(0.124, 36, 28), hairMat);
+    beardChin.scale.set(0.95, 0.92, 0.94);
+    beardChin.position.set(0, -0.068, 0.022);
+    headGroup.add(beardChin);
+
+    [-1, 1].forEach(function (side) {
+      var cheekBeard = new THREE.Mesh(new THREE.SphereGeometry(0.056, 22, 18), hairMat);
+      cheekBeard.scale.set(0.75, 1.32, 1.0);
+      cheekBeard.position.set(side * 0.095, -0.038, 0.042);
+      headGroup.add(cheekBeard);
+    });
+
+    // Royal Patiala-Shahi Navy Pagdi (Crisp Layered Folds + V-Peak!)
+    var turbanGroup = new THREE.Group();
+    turbanGroup.position.set(0, 0.072, -0.005);
+    headGroup.add(turbanGroup);
+
+    var patka = new THREE.Mesh(new THREE.SphereGeometry(0.148, 30, 22), patkaMat);
+    patka.scale.set(0.92, 0.85, 0.98);
+    patka.position.set(0, -0.018, 0.016);
+    turbanGroup.add(patka);
+
+    var turbanCrown = new THREE.Mesh(new THREE.SphereGeometry(0.168, 36, 28), turbanMat);
+    turbanCrown.scale.set(1.04, 1.02, 1.12);
+    turbanCrown.position.set(0, 0.052, -0.008);
+    turbanCrown.castShadow = true;
+    turbanGroup.add(turbanCrown);
+
+    // 7 crisp diagonal overlapping Larh folds forming a sharp royal front V
+    for (var f = 0; f < 7; f++) {
+      var sideSign = f % 2 === 0 ? 1 : -1;
+      var fold = new THREE.Mesh(new THREE.TorusGeometry(0.150 - f * 0.006, 0.030, 18, 42), turbanMat);
+      fold.position.set(sideSign * 0.014, 0.008 + f * 0.022, 0.008);
+      fold.rotation.x = Math.PI * 0.46;
+      fold.rotation.y = sideSign * (0.42 - f * 0.028);
+      fold.castShadow = true;
+      turbanGroup.add(fold);
+    }
+
+    // ==================== MUSCULAR ANATOMICAL ARMS & HANDS ====================
+    function buildMuscularArm(side) {
+      var shoulder = new THREE.Group();
+      shoulder.position.set(side * 0.275, 0.435, 0.01);
+      torsoGroup.add(shoulder);
+
+      // Capped Deltoid + Short Sleeve
+      var deltoid = new THREE.Mesh(new THREE.SphereGeometry(0.088, 28, 22), sleeveMat);
+      deltoid.scale.set(1.0, 1.08, 0.98);
+      deltoid.castShadow = true;
+      shoulder.add(deltoid);
+
+      var sleeveProfile = [
+        [0.00, 0.084],
+        [-0.08, 0.082],
+        [-0.16, 0.074]
+      ];
+      var sleeve = new THREE.Mesh(makeMuscleLathe(sleeveProfile, 28), sleeveMat);
+      sleeve.castShadow = true;
+      shoulder.add(sleeve);
+
+      // Sculpted Bicep / Tricep (thick muscular swell, NOT a straight stick!)
+      var bicepProfile = [
+        [-0.14, 0.072],
+        [-0.21, 0.076], // bicep peak!
+        [-0.29, 0.056]  // taper to elbow
+      ];
+      var upperArm = new THREE.Mesh(makeMuscleLathe(bicepProfile, 28), skinMat);
+      upperArm.castShadow = true;
+      shoulder.add(upperArm);
+
+      // Elbow joint
+      var elbow = new THREE.Group();
+      elbow.position.set(0, -0.29, 0);
+      shoulder.add(elbow);
+
+      var elbowJoint = new THREE.Mesh(new THREE.SphereGeometry(0.055, 22, 18), skinMat);
+      elbow.add(elbowJoint);
+
+      // Sculpted Muscular Forearm (thick brachioradialis tapering cleanly to wrist)
+      var forearmProfile = [
+        [0.00, 0.056],
+        [-0.06, 0.064], // muscular forearm swell
+        [-0.16, 0.048],
+        [-0.24, 0.039]  // strong wrist
+      ];
+      var forearm = new THREE.Mesh(makeMuscleLathe(forearmProfile, 28), skinMat);
+      forearm.castShadow = true;
+      elbow.add(forearm);
+
+      // Golden Kara on Right Wrist (side === -1)
+      if (side === -1) {
+        var kara = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.007, 16, 36), goldMat);
+        kara.rotation.x = Math.PI / 2;
+        kara.position.set(0, -0.218, 0);
+        elbow.add(kara);
+      }
+
+      // Sculpted Hand + Fingers
+      var hand = new THREE.Group();
+      hand.position.set(0, -0.25, 0);
+      elbow.add(hand);
+
+      var palm = new THREE.Mesh(new THREE.SphereGeometry(0.042, 20, 16), skinMat);
+      palm.scale.set(0.88, 1.15, 0.56);
+      hand.add(palm);
+
+      for (var fi = -1.5; fi <= 1.5; fi += 1) {
+        var finger = new THREE.Mesh(new THREE.CylinderGeometry(0.0075, 0.0065, 0.052, 12), skinMat);
+        finger.position.set(fi * 0.015, -0.05, 0.004);
+        hand.add(finger);
+      }
+      var thumb = new THREE.Mesh(new THREE.CylinderGeometry(0.0085, 0.007, 0.040, 12), skinMat);
+      thumb.position.set(-side * 0.031, -0.016, 0.016);
+      thumb.rotation.z = -side * 0.5;
+      hand.add(thumb);
+
+      return { shoulder: shoulder, elbow: elbow, hand: hand };
+    }
+
+    var rightArm = buildMuscularArm(-1);
+    var leftArm = buildMuscularArm(1);
+
+    // ==================== MUSCULAR LEGS, ATHLETIC JEANS & SNEAKERS ====================
+    function buildMuscularLeg(side) {
+      var hip = new THREE.Group();
+      hip.position.set(side * 0.115, -0.04, 0);
+      pelvis.add(hip);
+
+      var hipCap = new THREE.Mesh(new THREE.SphereGeometry(0.110, 26, 20), jeansMat);
+      hip.add(hipCap);
+
+      // Muscular Quad / Thigh
+      var thighProfile = [
+        [0.00, 0.112],
+        [-0.14, 0.108], // strong quad
+        [-0.32, 0.084],
+        [-0.41, 0.075]  // knee
+      ];
+      var thigh = new THREE.Mesh(makeMuscleLathe(thighProfile, 28), jeansMat);
+      thigh.castShadow = true;
+      hip.add(thigh);
+
+      var knee = new THREE.Group();
+      knee.position.set(0, -0.41, 0);
+      hip.add(knee);
+
+      var kneeCap = new THREE.Mesh(new THREE.SphereGeometry(0.074, 22, 18), jeansMat);
+      knee.add(kneeCap);
+
+      // Muscular Calf / Shin
+      var calfProfile = [
+        [0.00, 0.074],
+        [-0.12, 0.080], // calf curve
+        [-0.28, 0.062],
+        [-0.40, 0.054]  // ankle
+      ];
+      var shin = new THREE.Mesh(makeMuscleLathe(calfProfile, 28), jeansMat);
+      shin.castShadow = true;
+      knee.add(shin);
+
+      // Sculpted Grey Sneaker with White Sole
+      var foot = new THREE.Group();
+      foot.position.set(0, -0.41, 0.038);
+      knee.add(foot);
+
+      var shoeUpper = createRoundedBox(0.118, 0.076, 0.235, 0.028, shoeMat);
+      shoeUpper.position.set(0, -0.015, 0.01);
+      foot.add(shoeUpper);
+
+      var sole = createRoundedBox(0.124, 0.024, 0.242, 0.01, soleMat);
+      sole.position.set(0, -0.054, 0.01);
+      foot.add(sole);
+
+      return { hip: hip, knee: knee, foot: foot };
+    }
+
+    var rightLeg = buildMuscularLeg(-1);
+    var leftLeg = buildMuscularLeg(1);
+
+    // ==================== 5. ANIMATION & WALK/SIT/DANCE STATE MACHINE ====================
+    var mode = 'sitting'; // 'sitting' | 'standing' | 'walking' | 'dancing'
+    var walkTarget = new THREE.Vector3(0, 0, -0.56);
+    var postWalkAction = null;
+    var isSpeaking = false;
+    var actionAnim = null;
+    var actionTimer = 0;
+    var targetYaw = 0;
+    var headLookYaw = 0;
+    var isLeaning = false;
+    var isRunning = false;
+    var runContinuous = false;
+    var lampOn = true;
+    var isSleeping = false;
+    var workoutType = null; // 'single_pushup' | 'double_pushup' | 'single_pullup' | 'double_pullup' | 'single_squat' | 'double_squat'
+    var danceStyle = 'bhangra'; // 'bhangra' | 'hiphop' | 'bollywood' | 'salsa' | 'robot'
+    var danceShowcase = false;
+    var danceShowcaseTimer = 0;
+
+    if (IS_OVERLAY) {
+      floor.visible = false;
+      backWall.visible = false;
+      sofaGroup.visible = false;
+      lampGroup.visible = false;
+      shelfGroup.visible = false;
+      pickProp.visible = false;
+      camera.position.set(0.1, 1.38, 3.35);
+      controls.target.set(0, 1.05, 0);
+      mode = 'standing';
+      rayRoot.position.set(0, 0, 0.55);
+    } else {
+      rayRoot.position.set(0, 0, -0.56);
+    }
+    rayRoot.rotation.y = 0;
+
+    var statusDot = document.getElementById('statusDot');
+    var statusText = document.getElementById('statusText');
+    var replyLine = document.getElementById('replyLine');
+    var heardLine = document.getElementById('heardLine');
+
+    function updateStatusUI(label) {
+      statusText.textContent = label + ' \u2022 Drag to Rotate 3D';
+    }
+
+    function lerp(a, b, t) { return a + (b - a) * t; }
+
+    function commandWalkTo(x, z, nextAction, label, runFlag) {
+      stopDholBeat(); isRunning = false; runContinuous = false; isLeaning = false;
+      isLeaning = false;
+      isRunning = !!runFlag;
+      runContinuous = !!runFlag;
+      var cx = Math.max(-1.65, Math.min(1.65, x));
+      var cz = Math.max(-0.56, Math.min(1.85, z));
+      if (nextAction !== 'sitting' && cz < 0.08) cz = 0.55;
+      walkTarget.set(cx, 0, cz);
+      postWalkAction = nextAction || null;
+      mode = 'walking';
+      updateStatusUI(label || (isRunning ? 'Running' : 'Walking'));
+    }
+
+    document.getElementById('moveLeftBtn').addEventListener('click', function () {
+      var nextX = Math.max(-1.65, rayRoot.position.x - 0.65);
+      var nextZ = mode === 'sitting' ? 0.55 : rayRoot.position.z;
+      commandWalkTo(nextX, nextZ, null, 'Walking Left');
+    });
+
+    document.getElementById('moveRightBtn').addEventListener('click', function () {
+      var nextX = Math.min(1.65, rayRoot.position.x + 0.65);
+      var nextZ = mode === 'sitting' ? 0.55 : rayRoot.position.z;
+      commandWalkTo(nextX, nextZ, null, 'Walking Right');
+    });
+
+    function setPoseSitting(dt, t) {
+      var s = Math.min(1, dt * 6);
+      pullupRig.visible = false;
+      rayRoot.rotation.z = lerp(rayRoot.rotation.z, 0, s);
+      pelvis.rotation.x = lerp(pelvis.rotation.x, 0, s);
+      pelvis.position.y = lerp(pelvis.position.y, 0.56, s);
+      pelvis.position.z = lerp(pelvis.position.z, -0.06, s);
+      torsoGroup.rotation.x = lerp(torsoGroup.rotation.x, -0.08, s);
+      torsoGroup.rotation.y = lerp(torsoGroup.rotation.y, 0, s);
+      torsoGroup.rotation.z = lerp(torsoGroup.rotation.z, Math.sin(t * 1.1) * 0.015, s);
+
+      rightLeg.hip.rotation.x = lerp(rightLeg.hip.rotation.x, -1.42, s);
+      leftLeg.hip.rotation.x = lerp(leftLeg.hip.rotation.x, -1.42, s);
+      rightLeg.hip.rotation.z = lerp(rightLeg.hip.rotation.z, -0.10, s);
+      leftLeg.hip.rotation.z = lerp(leftLeg.hip.rotation.z, 0.10, s);
+      rightLeg.knee.rotation.x = lerp(rightLeg.knee.rotation.x, 1.38, s);
+      leftLeg.knee.rotation.x = lerp(leftLeg.knee.rotation.x, 1.38, s);
+
+      rightArm.shoulder.rotation.x = lerp(rightArm.shoulder.rotation.x, -0.35, s);
+      rightArm.shoulder.rotation.z = lerp(rightArm.shoulder.rotation.z, -0.14, s);
+      rightArm.elbow.rotation.x = lerp(rightArm.elbow.rotation.x, -0.68, s);
+
+      leftArm.shoulder.rotation.x = lerp(leftArm.shoulder.rotation.x, -0.35, s);
+      leftArm.shoulder.rotation.z = lerp(leftArm.shoulder.rotation.z, 0.14, s);
+      leftArm.elbow.rotation.x = lerp(leftArm.elbow.rotation.x, -0.68, s);
+
+      if (actionAnim === 'wave') {
+        rightArm.shoulder.rotation.z = lerp(rightArm.shoulder.rotation.z, -2.25, 0.25);
+        rightArm.shoulder.rotation.x = lerp(rightArm.shoulder.rotation.x, -0.45, 0.25);
+        rightArm.elbow.rotation.x = lerp(rightArm.elbow.rotation.x, -1.15 + Math.sin(t * 11) * 0.35, 0.35);
+      } else if (actionAnim === 'clap') {
+        var cSwing = Math.abs(Math.sin(t * 13)) * 0.28;
+        rightArm.shoulder.rotation.x = lerp(rightArm.shoulder.rotation.x, -0.82, 0.35);
+        rightArm.shoulder.rotation.z = lerp(rightArm.shoulder.rotation.z, 0.24 - cSwing, 0.45);
+        rightArm.elbow.rotation.x = lerp(rightArm.elbow.rotation.x, -1.22, 0.35);
+        leftArm.shoulder.rotation.x = lerp(leftArm.shoulder.rotation.x, -0.82, 0.35);
+        leftArm.shoulder.rotation.z = lerp(leftArm.shoulder.rotation.z, -0.24 + cSwing, 0.45);
+        leftArm.elbow.rotation.x = lerp(leftArm.elbow.rotation.x, -1.22, 0.35);
+      } else if (actionAnim === 'joinhand') {
+        rightArm.shoulder.rotation.x = lerp(rightArm.shoulder.rotation.x, -0.78, 0.28);
+        rightArm.shoulder.rotation.z = lerp(rightArm.shoulder.rotation.z, 0.26, 0.28);
+        rightArm.elbow.rotation.x = lerp(rightArm.elbow.rotation.x, -1.52, 0.28);
+        leftArm.shoulder.rotation.x = lerp(leftArm.shoulder.rotation.x, -0.78, 0.28);
+        leftArm.shoulder.rotation.z = lerp(leftArm.shoulder.rotation.z, -0.26, 0.28);
+        leftArm.elbow.rotation.x = lerp(leftArm.elbow.rotation.x, -1.52, 0.28);
+      } else if (actionAnim === 'shakehand') {
+        rightArm.shoulder.rotation.x = lerp(rightArm.shoulder.rotation.x, -1.12 + Math.sin(t * 9) * 0.14, 0.3);
+        rightArm.shoulder.rotation.z = lerp(rightArm.shoulder.rotation.z, -0.08, 0.3);
+        rightArm.elbow.rotation.x = lerp(rightArm.elbow.rotation.x, -0.25, 0.3);
+      } else if (actionAnim === 'raisehand') {
+        rightArm.shoulder.rotation.z = lerp(rightArm.shoulder.rotation.z, -2.75, 0.25);
+        rightArm.shoulder.rotation.x = lerp(rightArm.shoulder.rotation.x, -0.15, 0.25);
+        rightArm.elbow.rotation.x = lerp(rightArm.elbow.rotation.x, -0.18, 0.25);
+        leftArm.shoulder.rotation.z = lerp(leftArm.shoulder.rotation.z, 2.75, 0.25);
+        leftArm.shoulder.rotation.x = lerp(leftArm.shoulder.rotation.x, -0.15, 0.25);
+        leftArm.elbow.rotation.x = lerp(leftArm.elbow.rotation.x, -0.18, 0.25);
+      } else if (actionAnim === 'stretch') {
+        rightArm.shoulder.rotation.z = lerp(rightArm.shoulder.rotation.z, -2.4, 0.2);
+        rightArm.shoulder.rotation.x = lerp(rightArm.shoulder.rotation.x, -0.4, 0.2);
+        leftArm.shoulder.rotation.z = lerp(leftArm.shoulder.rotation.z, 2.4, 0.2);
+        leftArm.shoulder.rotation.x = lerp(leftArm.shoulder.rotation.x, -0.4, 0.2);
+      } else if (actionAnim === 'omg') {
+        rightArm.shoulder.rotation.x = lerp(rightArm.shoulder.rotation.x, -1.25, 0.3);
+        rightArm.shoulder.rotation.z = lerp(rightArm.shoulder.rotation.z, -0.35, 0.3);
+        rightArm.elbow.rotation.x = lerp(rightArm.elbow.rotation.x, -1.75, 0.3);
+        leftArm.shoulder.rotation.x = lerp(leftArm.shoulder.rotation.x, -1.25, 0.3);
+        leftArm.shoulder.rotation.z = lerp(leftArm.shoulder.rotation.z, 0.35, 0.3);
+        leftArm.elbow.rotation.x = lerp(leftArm.elbow.rotation.x, -1.75, 0.3);
+      } else if (actionAnim === 'facepalm') {
+        rightArm.shoulder.rotation.x = lerp(rightArm.shoulder.rotation.x, -1.35, 0.3);
+        rightArm.shoulder.rotation.z = lerp(rightArm.shoulder.rotation.z, 0.15, 0.3);
+        rightArm.elbow.rotation.x = lerp(rightArm.elbow.rotation.x, -1.85, 0.3);
+      } else if (actionAnim === 'shrug') {
+        rightArm.shoulder.rotation.z = lerp(rightArm.shoulder.rotation.z, -0.75, 0.3);
+        rightArm.shoulder.rotation.x = lerp(rightArm.shoulder.rotation.x, -0.55, 0.3);
+        rightArm.elbow.rotation.x = lerp(rightArm.elbow.rotation.x, -1.15, 0.3);
+        leftArm.shoulder.rotation.z = lerp(leftArm.shoulder.rotation.z, 0.75, 0.3);
+        leftArm.shoulder.rotation.x = lerp(leftArm.shoulder.rotation.x, -0.55, 0.3);
+        leftArm.elbow.rotation.x = lerp(leftArm.elbow.rotation.x, -1.15, 0.3);
+      } else if (actionAnim === 'headshake') {
+        headGroup.rotation.y = Math.sin(t * 10) * 0.28;
+      } else if (actionAnim === 'shout') {
+        rightArm.shoulder.rotation.x = lerp(rightArm.shoulder.rotation.x, -1.3, 0.3);
+        leftArm.shoulder.rotation.x = lerp(leftArm.shoulder.rotation.x, -1.3, 0.3);
+        rightArm.elbow.rotation.x = -0.6;
+        leftArm.elbow.rotation.x = -0.6;
+      } else if (actionAnim === 'aha') {
+        rightArm.shoulder.rotation.x = lerp(rightArm.shoulder.rotation.x, -1.4, 0.3);
+        rightArm.shoulder.rotation.z = lerp(rightArm.shoulder.rotation.z, -0.25, 0.3);
+        rightArm.elbow.rotation.x = lerp(rightArm.elbow.rotation.x, -1.2, 0.3);
+      }
+      headGroup.rotation.y = lerp(headGroup.rotation.y, headLookYaw + Math.sin(t * 0.7) * 0.05, s);
+      headGroup.rotation.x = lerp(headGroup.rotation.x, isSleeping ? 0.28 : (actionAnim === 'shrug' ? -0.05 : 0.03 + Math.sin(t * 1.3) * 0.02), s);
+      headGroup.rotation.z = lerp(headGroup.rotation.z, isSleeping ? 0.22 : (actionAnim === 'shrug' ? 0.14 : 0), s);
+    }
+
+    function setPoseStanding(dt, t) {
+      var s = Math.min(1, dt * 6);
+      pullupRig.visible = false;
+      rayRoot.rotation.z = lerp(rayRoot.rotation.z, 0, s);
+      pelvis.rotation.x = lerp(pelvis.rotation.x, 0, s);
+      pelvis.position.y = lerp(pelvis.position.y, 0.90 + Math.sin(t * 2) * 0.008, s);
+      pelvis.position.z = lerp(pelvis.position.z, 0, s);
+      torsoGroup.rotation.x = lerp(torsoGroup.rotation.x, isLeaning ? 0.58 : (actionAnim === 'pick' ? 0.65 : 0), s);
+      torsoGroup.rotation.y = lerp(torsoGroup.rotation.y, 0, s);
+      torsoGroup.rotation.z = lerp(torsoGroup.rotation.z, Math.sin(t * 1.1) * 0.015, s);
+
+      rightLeg.hip.rotation.x = lerp(rightLeg.hip.rotation.x, 0, s);
+      leftLeg.hip.rotation.x = lerp(leftLeg.hip.rotation.x, 0, s);
+      rightLeg.hip.rotation.z = lerp(rightLeg.hip.rotation.z, -0.04, s);
+      leftLeg.hip.rotation.z = lerp(leftLeg.hip.rotation.z, 0.04, s);
+      rightLeg.knee.rotation.x = lerp(rightLeg.knee.rotation.x, 0.04, s);
+      leftLeg.knee.rotation.x = lerp(leftLeg.knee.rotation.x, 0.04, s);
+
+      var speakWave = isSpeaking ? Math.sin(t * 6) * 0.16 : 0;
+      rightArm.shoulder.rotation.x = lerp(rightArm.shoulder.rotation.x, -0.05 + speakWave, s);
+      rightArm.shoulder.rotation.z = lerp(rightArm.shoulder.rotation.z, -0.16, s);
+      rightArm.elbow.rotation.x = lerp(rightArm.elbow.rotation.x, -0.22 - Math.abs(speakWave) * 0.5, s);
+
+      leftArm.shoulder.rotation.x = lerp(leftArm.shoulder.rotation.x, -0.05 - speakWave * 0.6, s);
+      leftArm.shoulder.rotation.z = lerp(leftArm.shoulder.rotation.z, 0.16, s);
+      leftArm.elbow.rotation.x = lerp(leftArm.elbow.rotation.x, -0.22, s);
+
+      if (actionAnim === 'wave') {
+        rightArm.shoulder.rotation.z = lerp(rightArm.shoulder.rotation.z, -2.35, 0.25);
+        rightArm.shoulder.rotation.x = lerp(rightArm.shoulder.rotation.x, -0.35, 0.25);
+        rightArm.elbow.rotation.x = lerp(rightArm.elbow.rotation.x, -1.25 + Math.sin(t * 11) * 0.35, 0.35);
+      } else if (actionAnim === 'clap') {
+        var cSwing = Math.abs(Math.sin(t * 13)) * 0.28;
+        rightArm.shoulder.rotation.x = lerp(rightArm.shoulder.rotation.x, -0.82, 0.35);
+        rightArm.shoulder.rotation.z = lerp(rightArm.shoulder.rotation.z, 0.24 - cSwing, 0.45);
+        rightArm.elbow.rotation.x = lerp(rightArm.elbow.rotation.x, -1.22, 0.35);
+        leftArm.shoulder.rotation.x = lerp(leftArm.shoulder.rotation.x, -0.82, 0.35);
+        leftArm.shoulder.rotation.z = lerp(leftArm.shoulder.rotation.z, -0.24 + cSwing, 0.45);
+        leftArm.elbow.rotation.x = lerp(leftArm.elbow.rotation.x, -1.22, 0.35);
+      } else if (actionAnim === 'joinhand') {
+        rightArm.shoulder.rotation.x = lerp(rightArm.shoulder.rotation.x, -0.78, 0.28);
+        rightArm.shoulder.rotation.z = lerp(rightArm.shoulder.rotation.z, 0.26, 0.28);
+        rightArm.elbow.rotation.x = lerp(rightArm.elbow.rotation.x, -1.52, 0.28);
+        leftArm.shoulder.rotation.x = lerp(leftArm.shoulder.rotation.x, -0.78, 0.28);
+        leftArm.shoulder.rotation.z = lerp(leftArm.shoulder.rotation.z, -0.26, 0.28);
+        leftArm.elbow.rotation.x = lerp(leftArm.elbow.rotation.x, -1.52, 0.28);
+        headGroup.rotation.x = 0.20;
+      } else if (actionAnim === 'shakehand') {
+        rightArm.shoulder.rotation.x = lerp(rightArm.shoulder.rotation.x, -1.12 + Math.sin(t * 9) * 0.14, 0.3);
+        rightArm.shoulder.rotation.z = lerp(rightArm.shoulder.rotation.z, -0.08, 0.3);
+        rightArm.elbow.rotation.x = lerp(rightArm.elbow.rotation.x, -0.25, 0.3);
+      } else if (actionAnim === 'raisehand') {
+        rightArm.shoulder.rotation.z = lerp(rightArm.shoulder.rotation.z, -2.75, 0.25);
+        rightArm.shoulder.rotation.x = lerp(rightArm.shoulder.rotation.x, -0.15, 0.25);
+        rightArm.elbow.rotation.x = lerp(rightArm.elbow.rotation.x, -0.18, 0.25);
+        leftArm.shoulder.rotation.z = lerp(leftArm.shoulder.rotation.z, 2.75, 0.25);
+        leftArm.shoulder.rotation.x = lerp(leftArm.shoulder.rotation.x, -0.15, 0.25);
+        leftArm.elbow.rotation.x = lerp(leftArm.elbow.rotation.x, -0.18, 0.25);
+      } else if (actionAnim === 'stretch') {
+        rightArm.shoulder.rotation.z = lerp(rightArm.shoulder.rotation.z, -2.4, 0.2);
+        rightArm.shoulder.rotation.x = lerp(rightArm.shoulder.rotation.x, -0.4, 0.2);
+        leftArm.shoulder.rotation.z = lerp(leftArm.shoulder.rotation.z, 2.4, 0.2);
+        leftArm.shoulder.rotation.x = lerp(leftArm.shoulder.rotation.x, -0.4, 0.2);
+      } else if (actionAnim === 'omg') {
+        rightArm.shoulder.rotation.x = lerp(rightArm.shoulder.rotation.x, -1.25, 0.3);
+        rightArm.shoulder.rotation.z = lerp(rightArm.shoulder.rotation.z, -0.35, 0.3);
+        rightArm.elbow.rotation.x = lerp(rightArm.elbow.rotation.x, -1.75, 0.3);
+        leftArm.shoulder.rotation.x = lerp(leftArm.shoulder.rotation.x, -1.25, 0.3);
+        leftArm.shoulder.rotation.z = lerp(leftArm.shoulder.rotation.z, 0.35, 0.3);
+        leftArm.elbow.rotation.x = lerp(leftArm.elbow.rotation.x, -1.75, 0.3);
+      } else if (actionAnim === 'facepalm') {
+        rightArm.shoulder.rotation.x = lerp(rightArm.shoulder.rotation.x, -1.35, 0.3);
+        rightArm.shoulder.rotation.z = lerp(rightArm.shoulder.rotation.z, 0.15, 0.3);
+        rightArm.elbow.rotation.x = lerp(rightArm.elbow.rotation.x, -1.85, 0.3);
+      } else if (actionAnim === 'shrug') {
+        rightArm.shoulder.rotation.z = lerp(rightArm.shoulder.rotation.z, -0.75, 0.3);
+        rightArm.shoulder.rotation.x = lerp(rightArm.shoulder.rotation.x, -0.55, 0.3);
+        rightArm.elbow.rotation.x = lerp(rightArm.elbow.rotation.x, -1.15, 0.3);
+        leftArm.shoulder.rotation.z = lerp(leftArm.shoulder.rotation.z, 0.75, 0.3);
+        leftArm.shoulder.rotation.x = lerp(leftArm.shoulder.rotation.x, -0.55, 0.3);
+        leftArm.elbow.rotation.x = lerp(leftArm.elbow.rotation.x, -1.15, 0.3);
+      } else if (actionAnim === 'headshake') {
+        headGroup.rotation.y = Math.sin(t * 10) * 0.28;
+      } else if (actionAnim === 'shout') {
+        rightArm.shoulder.rotation.x = lerp(rightArm.shoulder.rotation.x, -1.3, 0.3);
+        leftArm.shoulder.rotation.x = lerp(leftArm.shoulder.rotation.x, -1.3, 0.3);
+        rightArm.elbow.rotation.x = -0.6;
+        leftArm.elbow.rotation.x = -0.6;
+      } else if (actionAnim === 'aha') {
+        rightArm.shoulder.rotation.x = lerp(rightArm.shoulder.rotation.x, -1.4, 0.3);
+        rightArm.shoulder.rotation.z = lerp(rightArm.shoulder.rotation.z, -0.25, 0.3);
+        rightArm.elbow.rotation.x = lerp(rightArm.elbow.rotation.x, -1.2, 0.3);
+      } else if (actionAnim === 'jump') {
+        var jp = Math.sin(Math.min(1, actionTimer / 0.75) * Math.PI);
+        pelvis.position.y = 0.90 + jp * 0.36;
+        rightArm.shoulder.rotation.z = -2.2;
+        leftArm.shoulder.rotation.z = 2.2;
+      } else if (actionAnim === 'pick') {
+        rightArm.shoulder.rotation.x = lerp(rightArm.shoulder.rotation.x, -1.15, 0.3);
+        rightArm.elbow.rotation.x = lerp(rightArm.elbow.rotation.x, -0.15, 0.3);
+      } else if (holdingProp) {
+        rightArm.shoulder.rotation.x = lerp(rightArm.shoulder.rotation.x, -0.55, s);
+        rightArm.elbow.rotation.x = lerp(rightArm.elbow.rotation.x, -0.85, s);
+      }
+      rayRoot.rotation.y = lerp(rayRoot.rotation.y, targetYaw, Math.min(1, dt * 6));
+      headGroup.rotation.y = lerp(headGroup.rotation.y, headLookYaw + Math.sin(t * 0.8) * 0.05, s);
+      headGroup.rotation.x = lerp(headGroup.rotation.x, Math.sin(t * 1.5) * 0.03, s);
+    }
+
+    function setPoseWalking(dt, t) {
+      var dx = walkTarget.x - rayRoot.position.x;
+      var dz = walkTarget.z - rayRoot.position.z;
+      var dist = Math.hypot(dx, dz);
+
+      if (dist < 0.06) {
+        if (runContinuous) {
+          walkTarget.set((Math.random() - 0.5) * 2.8, 0, 0.45 + Math.random() * 1.25);
+          return;
+        }
+        rayRoot.position.x = walkTarget.x;
+        rayRoot.position.z = walkTarget.z;
+        isRunning = false;
+        if (postWalkAction === 'sitting') {
+          mode = 'sitting';
+          rayRoot.rotation.y = 0;
+          targetYaw = 0;
+          updateStatusUI('Sitting on Couch');
+        } else if (postWalkAction === 'workout') {
+          mode = 'workout';
+          rayRoot.rotation.y = 0;
+          targetYaw = 0;
+          updateStatusUI('Workout: ' + (workoutType || '').replace('_', ' ').toUpperCase());
+        } else if (postWalkAction === 'dancing') {
+          mode = 'dancing';
+          rayRoot.rotation.y = 0;
+          targetYaw = 0;
+          startDholBeat();
+          updateStatusUI('Dance: ' + danceStyle.toUpperCase());
+        } else if (postWalkAction === 'pickup') {
+          mode = 'standing';
+          targetYaw = 0;
+          triggerAction('pick');
+          setTimeout(function () {
+            rightArm.hand.add(pickProp);
+            pickProp.position.set(0, -0.08, 0.04);
+            holdingProp = true;
+          }, 320);
+          updateStatusUI('Picked Up');
+        } else if (postWalkAction === 'putdown') {
+          mode = 'standing';
+          targetYaw = 0;
+          triggerAction('pick');
+          setTimeout(function () {
+            scene.add(pickProp);
+            pickProp.position.set(rayRoot.position.x - 0.15, 0, rayRoot.position.z + 0.25);
+            holdingProp = false;
+          }, 320);
+          updateStatusUI('Put Down');
+        } else {
+          mode = 'standing';
+          rayRoot.rotation.y = targetYaw;
+          updateStatusUI('Standing');
+        }
+        postWalkAction = null;
+        return;
+      }
+
+      var desiredYaw = Math.atan2(dx, dz);
+      var diff = desiredYaw - rayRoot.rotation.y;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      rayRoot.rotation.y += diff * Math.min(1, dt * (isRunning ? 12 : 8));
+
+      var stepSpeed = isRunning ? 2.45 : 1.15;
+      rayRoot.position.x += Math.sin(rayRoot.rotation.y) * stepSpeed * dt;
+      rayRoot.position.z += Math.cos(rayRoot.rotation.y) * stepSpeed * dt;
+
+      var w = t * (isRunning ? 13.5 : 7.2);
+      var amp = isRunning ? 0.85 : 0.52;
+      pelvis.position.y = lerp(pelvis.position.y, (isRunning ? 0.86 : 0.89) + Math.abs(Math.sin(w)) * (isRunning ? 0.075 : 0.035), Math.min(1, dt * 12));
+      pelvis.position.z = lerp(pelvis.position.z, 0, dt * 8);
+      torsoGroup.rotation.x = lerp(torsoGroup.rotation.x, isRunning ? 0.24 : 0.05, dt * 8);
+      torsoGroup.rotation.z = Math.sin(w) * (isRunning ? 0.07 : 0.04);
+
+      rightLeg.hip.rotation.x = Math.sin(w) * amp;
+      leftLeg.hip.rotation.x = -Math.sin(w) * amp;
+      rightLeg.knee.rotation.x = Math.max(0.05, -Math.cos(w) * (isRunning ? 0.95 : 0.55) + 0.30);
+      leftLeg.knee.rotation.x = Math.max(0.05, Math.cos(w) * (isRunning ? 0.95 : 0.55) + 0.30);
+
+      rightArm.shoulder.rotation.x = -Math.sin(w) * (isRunning ? 0.85 : 0.42);
+      leftArm.shoulder.rotation.x = Math.sin(w) * (isRunning ? 0.85 : 0.42);
+      rightArm.shoulder.rotation.z = -0.16;
+      leftArm.shoulder.rotation.z = 0.16;
+      rightArm.elbow.rotation.x = isRunning ? -1.35 : -0.35;
+      leftArm.elbow.rotation.x = isRunning ? -1.35 : -0.35;
+
+      headGroup.rotation.y = lerp(headGroup.rotation.y, 0, dt * 6);
+      headGroup.rotation.x = lerp(headGroup.rotation.x, isRunning ? -0.12 : 0.02, dt * 6);
+    }
+
+    function setPoseDancing(dt, t) {
+      if (danceShowcase) {
+        danceShowcaseTimer += dt;
+        var styles = ['bhangra', 'hiphop', 'bollywood', 'salsa', 'robot', 'zumba', 'cardio'];
+        var idx = Math.floor(danceShowcaseTimer / 4.5) % styles.length;
+        if (danceStyle !== styles[idx]) {
+          danceStyle = styles[idx];
+          updateStatusUI('Dance: ' + danceStyle.toUpperCase());
+        }
+      }
+
+      var b = t * 6.4;
+      pelvis.position.z = lerp(pelvis.position.z, 0, dt * 8);
+
+      if (danceStyle === 'bhangra') {
+        var bounce = Math.abs(Math.sin(b));
+        pelvis.position.y = lerp(pelvis.position.y, 0.85 + bounce * 0.08, Math.min(1, dt * 12));
+        torsoGroup.rotation.z = Math.sin(b * 0.5) * 0.11;
+        torsoGroup.rotation.y = Math.sin(b * 0.5) * 0.18;
+        torsoGroup.rotation.x = 0.06 + Math.sin(b * 2) * 0.04;
+        var lLift = Math.max(0, Math.sin(b * 0.5));
+        var rLift = Math.max(0, -Math.sin(b * 0.5));
+        leftLeg.hip.rotation.x = -0.15 - lLift * 0.65;
+        leftLeg.knee.rotation.x = 0.2 + lLift * 0.95;
+        rightLeg.hip.rotation.x = -0.15 - rLift * 0.65;
+        rightLeg.knee.rotation.x = 0.2 + rLift * 0.95;
+        rightArm.shoulder.rotation.z = -1.20 - Math.sin(b) * 0.25;
+        rightArm.shoulder.rotation.x = -0.45 + Math.cos(b * 0.5) * 0.22;
+        rightArm.elbow.rotation.x = -1.1 + Math.sin(b) * 0.22;
+        rightArm.hand.rotation.z = Math.sin(b * 2) * 0.45;
+        leftArm.shoulder.rotation.z = 1.20 + Math.sin(b) * 0.25;
+        leftArm.shoulder.rotation.x = -0.45 - Math.cos(b * 0.5) * 0.22;
+        leftArm.elbow.rotation.x = -1.1 - Math.sin(b) * 0.22;
+        leftArm.hand.rotation.z = -Math.sin(b * 2) * 0.45;
+        headGroup.rotation.y = -Math.sin(b * 0.5) * 0.14;
+        headGroup.rotation.z = Math.sin(b) * 0.08;
+      } else if (danceStyle === 'hiphop') {
+        var hh = t * 5.6;
+        pelvis.position.y = lerp(pelvis.position.y, 0.82 + Math.sin(hh * 2) * 0.045, Math.min(1, dt * 12));
+        torsoGroup.rotation.x = 0.14 + Math.sin(hh * 2) * 0.08; // chest pop!
+        torsoGroup.rotation.z = Math.sin(hh) * 0.09;
+        torsoGroup.rotation.y = Math.cos(hh) * 0.22;
+        leftLeg.hip.rotation.x = -0.25 + Math.sin(hh) * 0.25;
+        leftLeg.knee.rotation.x = 0.45;
+        rightLeg.hip.rotation.x = -0.25 - Math.sin(hh) * 0.25;
+        rightLeg.knee.rotation.x = 0.45;
+        rightArm.shoulder.rotation.x = -0.75 + Math.sin(hh) * 0.45;
+        rightArm.shoulder.rotation.z = -0.45;
+        rightArm.elbow.rotation.x = -1.1 + Math.cos(hh) * 0.35;
+        leftArm.shoulder.rotation.x = -0.75 - Math.sin(hh) * 0.45;
+        leftArm.shoulder.rotation.z = 0.45;
+        leftArm.elbow.rotation.x = -1.1 - Math.cos(hh) * 0.35;
+        headGroup.rotation.x = 0.12 + Math.sin(hh * 2) * 0.10; // hip-hop head nod
+        headGroup.rotation.y = Math.sin(hh) * 0.15;
+      } else if (danceStyle === 'bollywood') {
+        var bw = t * 6.0;
+        pelvis.position.y = lerp(pelvis.position.y, 0.87 + Math.abs(Math.sin(bw)) * 0.05, Math.min(1, dt * 12));
+        torsoGroup.rotation.z = Math.sin(bw) * 0.12;
+        torsoGroup.rotation.y = Math.sin(bw * 0.5) * 0.25;
+        torsoGroup.rotation.x = 0.03;
+        leftLeg.hip.rotation.x = Math.sin(bw) * 0.28;
+        rightLeg.hip.rotation.x = -Math.sin(bw) * 0.28;
+        leftLeg.knee.rotation.x = 0.28;
+        rightLeg.knee.rotation.x = 0.28;
+        // One arm high flourish, one arm across chest alternating!
+        rightArm.shoulder.rotation.z = -1.65 + Math.sin(bw * 0.5) * 0.7;
+        rightArm.shoulder.rotation.x = -0.65;
+        rightArm.elbow.rotation.x = -0.95 + Math.sin(bw * 2) * 0.25;
+        leftArm.shoulder.rotation.z = 1.65 + Math.sin(bw * 0.5) * 0.7;
+        leftArm.shoulder.rotation.x = -0.65;
+        leftArm.elbow.rotation.x = -0.95 - Math.sin(bw * 2) * 0.25;
+        headGroup.rotation.z = Math.sin(bw) * 0.12;
+        headGroup.rotation.y = Math.cos(bw * 0.5) * 0.18;
+      } else if (danceStyle === 'salsa') {
+        var sl = t * 5.2;
+        rayRoot.position.x = lerp(rayRoot.position.x, Math.sin(sl * 0.5) * 0.38, dt * 6);
+        pelvis.position.y = lerp(pelvis.position.y, 0.88 + Math.abs(Math.sin(sl)) * 0.035, Math.min(1, dt * 12));
+        torsoGroup.rotation.y = Math.sin(sl * 0.5) * 0.30;
+        torsoGroup.rotation.z = Math.cos(sl * 0.5) * 0.08;
+        leftLeg.hip.rotation.x = Math.sin(sl) * 0.32;
+        rightLeg.hip.rotation.x = -Math.sin(sl) * 0.32;
+        leftLeg.knee.rotation.x = 0.22;
+        rightLeg.knee.rotation.x = 0.22;
+        rightArm.shoulder.rotation.x = -0.72;
+        rightArm.shoulder.rotation.z = -0.55 + Math.sin(sl) * 0.2;
+        rightArm.elbow.rotation.x = -1.15;
+        leftArm.shoulder.rotation.x = -0.72;
+        leftArm.shoulder.rotation.z = 0.55 - Math.sin(sl) * 0.2;
+        leftArm.elbow.rotation.x = -1.15;
+        headGroup.rotation.y = -Math.sin(sl * 0.5) * 0.2;
+      } else if (danceStyle === 'robot') {
+        var tick = Math.floor(t * 2.5);
+        pelvis.position.y = 0.90;
+        torsoGroup.rotation.y = ((tick % 3) - 1) * 0.28;
+        torsoGroup.rotation.z = 0;
+        torsoGroup.rotation.x = (tick % 2) * 0.08;
+        rightArm.shoulder.rotation.x = -(tick % 2 === 0 ? 1.45 : 0.45);
+        rightArm.shoulder.rotation.z = -0.55;
+        rightArm.elbow.rotation.x = -1.57;
+        leftArm.shoulder.rotation.x = -(tick % 2 === 1 ? 1.45 : 0.45);
+        leftArm.shoulder.rotation.z = 0.55;
+        leftArm.elbow.rotation.x = -1.57;
+        leftLeg.hip.rotation.x = (tick % 2) * 0.15;
+        rightLeg.hip.rotation.x = ((tick + 1) % 2) * 0.15;
+        leftLeg.knee.rotation.x = 0.1;
+        rightLeg.knee.rotation.x = 0.1;
+        headGroup.rotation.y = ((tick + 1) % 3 - 1) * 0.35;
+      } else if (danceStyle === 'zumba') {
+        var zb = t * 7.8;
+        rayRoot.position.x = lerp(rayRoot.position.x, Math.sin(zb * 0.5) * 0.45, dt * 8);
+        pelvis.position.y = lerp(pelvis.position.y, 0.85 + Math.abs(Math.sin(zb)) * 0.065, Math.min(1, dt * 12));
+        torsoGroup.rotation.z = Math.sin(zb) * 0.14;
+        torsoGroup.rotation.y = Math.cos(zb * 0.5) * 0.28;
+        torsoGroup.rotation.x = 0.06;
+        leftLeg.hip.rotation.x = Math.sin(zb) * 0.42;
+        rightLeg.hip.rotation.x = -Math.sin(zb) * 0.42;
+        leftLeg.knee.rotation.x = 0.32;
+        rightLeg.knee.rotation.x = 0.32;
+        // Energetic Zumba arm punches & hip-clap
+        rightArm.shoulder.rotation.x = -0.95 + Math.sin(zb) * 0.65;
+        rightArm.shoulder.rotation.z = -0.65 - Math.cos(zb) * 0.35;
+        rightArm.elbow.rotation.x = -0.85;
+        leftArm.shoulder.rotation.x = -0.95 - Math.sin(zb) * 0.65;
+        leftArm.shoulder.rotation.z = 0.65 + Math.cos(zb) * 0.35;
+        leftArm.elbow.rotation.x = -0.85;
+        headGroup.rotation.y = Math.sin(zb * 0.5) * 0.16;
+      } else if (danceStyle === 'cardio') {
+        var cd = t * 9.2;
+        pelvis.position.y = lerp(pelvis.position.y, 0.86 + Math.abs(Math.sin(cd)) * 0.11, Math.min(1, dt * 14));
+        torsoGroup.rotation.x = 0.08;
+        torsoGroup.rotation.z = Math.sin(cd * 0.5) * 0.06;
+        // High-knee cardio + jumping-jack overhead arms
+        var lk = Math.max(0, Math.sin(cd * 0.5));
+        var rk = Math.max(0, -Math.sin(cd * 0.5));
+        leftLeg.hip.rotation.x = -0.2 - lk * 0.85;
+        leftLeg.knee.rotation.x = 0.25 + lk * 1.15;
+        rightLeg.hip.rotation.x = -0.2 - rk * 0.85;
+        rightLeg.knee.rotation.x = 0.25 + rk * 1.15;
+        rightArm.shoulder.rotation.z = -1.4 - Math.abs(Math.sin(cd * 0.5)) * 1.35;
+        rightArm.shoulder.rotation.x = -0.25;
+        rightArm.elbow.rotation.x = -0.35;
+        leftArm.shoulder.rotation.z = 1.4 + Math.abs(Math.sin(cd * 0.5)) * 1.35;
+        leftArm.shoulder.rotation.x = -0.25;
+        leftArm.elbow.rotation.x = -0.35;
+        headGroup.rotation.y = 0;
+      }
+    }
+
+
+    function setPoseWorkout(dt, t) {
+      var s = Math.min(1, dt * 10);
+      var rep = (Math.sin(t * 3.4) + 1) * 0.5; // 0..1 smooth rep cycle
+
+      if (workoutType === 'double_pushup' || workoutType === 'single_pushup') {
+        pullupRig.visible = false;
+        pelvis.rotation.x = lerp(pelvis.rotation.x, Math.PI * 0.47, s);
+        pelvis.position.y = lerp(pelvis.position.y, 0.23 + rep * 0.14, s);
+        pelvis.position.z = lerp(pelvis.position.z, 0, s);
+        torsoGroup.rotation.set(0, 0, 0);
+        rightLeg.hip.rotation.set(0, 0, -0.06);
+        leftLeg.hip.rotation.set(0, 0, 0.06);
+        rightLeg.knee.rotation.x = 0.05;
+        leftLeg.knee.rotation.x = 0.05;
+
+        // Right arm always pushes
+        rightArm.shoulder.rotation.x = lerp(rightArm.shoulder.rotation.x, -1.45 + (1 - rep) * 0.45, s);
+        rightArm.shoulder.rotation.z = lerp(rightArm.shoulder.rotation.z, -0.22, s);
+        rightArm.elbow.rotation.x = lerp(rightArm.elbow.rotation.x, -(1 - rep) * 1.15 - 0.1, s);
+
+        if (workoutType === 'single_pushup') {
+          // Left arm tucked cleanly behind back
+          leftArm.shoulder.rotation.x = lerp(leftArm.shoulder.rotation.x, 0.65, s);
+          leftArm.shoulder.rotation.z = lerp(leftArm.shoulder.rotation.z, 0.15, s);
+          leftArm.elbow.rotation.x = lerp(leftArm.elbow.rotation.x, -1.35, s);
+        } else {
+          leftArm.shoulder.rotation.x = lerp(leftArm.shoulder.rotation.x, -1.45 + (1 - rep) * 0.45, s);
+          leftArm.shoulder.rotation.z = lerp(leftArm.shoulder.rotation.z, 0.22, s);
+          leftArm.elbow.rotation.x = lerp(leftArm.elbow.rotation.x, -(1 - rep) * 1.15 - 0.1, s);
+        }
+        headGroup.rotation.x = lerp(headGroup.rotation.x, -0.45, s);
+        headGroup.rotation.y = lerp(headGroup.rotation.y, 0, s);
+      } else if (workoutType === 'double_pullup' || workoutType === 'single_pullup') {
+        pullupRig.visible = true;
+        pelvis.rotation.x = lerp(pelvis.rotation.x, 0, s);
+        pelvis.position.y = lerp(pelvis.position.y, 1.05 + rep * 0.34, s);
+        pelvis.position.z = lerp(pelvis.position.z, 0, s);
+        torsoGroup.rotation.set(0, 0, 0);
+        rightLeg.hip.rotation.x = 0.12;
+        leftLeg.hip.rotation.x = 0.12;
+        rightLeg.knee.rotation.x = 0.35;
+        leftLeg.knee.rotation.x = 0.35;
+
+        // Right arm grabs bar overhead and pulls
+        rightArm.shoulder.rotation.z = lerp(rightArm.shoulder.rotation.z, -2.92 + rep * 0.45, s);
+        rightArm.shoulder.rotation.x = lerp(rightArm.shoulder.rotation.x, -0.15, s);
+        rightArm.elbow.rotation.x = lerp(rightArm.elbow.rotation.x, -0.15 - rep * 1.45, s);
+
+        if (workoutType === 'single_pullup') {
+          leftArm.shoulder.rotation.z = lerp(leftArm.shoulder.rotation.z, 0.45, s);
+          leftArm.shoulder.rotation.x = lerp(leftArm.shoulder.rotation.x, 0.15, s);
+          leftArm.elbow.rotation.x = lerp(leftArm.elbow.rotation.x, -0.35, s);
+        } else {
+          leftArm.shoulder.rotation.z = lerp(leftArm.shoulder.rotation.z, 2.92 - rep * 0.45, s);
+          leftArm.shoulder.rotation.x = lerp(leftArm.shoulder.rotation.x, -0.15, s);
+          leftArm.elbow.rotation.x = lerp(leftArm.elbow.rotation.x, -0.15 - rep * 1.45, s);
+        }
+        headGroup.rotation.x = lerp(headGroup.rotation.x, -0.15, s);
+      } else if (workoutType === 'double_squat') {
+        pullupRig.visible = false;
+        pelvis.rotation.x = lerp(pelvis.rotation.x, 0, s);
+        pelvis.position.y = lerp(pelvis.position.y, 0.90 - rep * 0.34, s);
+        torsoGroup.rotation.x = lerp(torsoGroup.rotation.x, rep * 0.28, s);
+        rightLeg.hip.rotation.x = lerp(rightLeg.hip.rotation.x, -rep * 1.15, s);
+        leftLeg.hip.rotation.x = lerp(leftLeg.hip.rotation.x, -rep * 1.15, s);
+        rightLeg.hip.rotation.z = -0.14;
+        leftLeg.hip.rotation.z = 0.14;
+        rightLeg.knee.rotation.x = lerp(rightLeg.knee.rotation.x, 0.08 + rep * 1.75, s);
+        leftLeg.knee.rotation.x = lerp(leftLeg.knee.rotation.x, 0.08 + rep * 1.75, s);
+        // Arms forward for balance
+        rightArm.shoulder.rotation.x = lerp(rightArm.shoulder.rotation.x, -rep * 1.25 - 0.15, s);
+        leftArm.shoulder.rotation.x = lerp(leftArm.shoulder.rotation.x, -rep * 1.25 - 0.15, s);
+        rightArm.elbow.rotation.x = -0.18;
+        leftArm.elbow.rotation.x = -0.18;
+      } else if (workoutType === 'single_squat') {
+        pullupRig.visible = false;
+        pelvis.rotation.x = lerp(pelvis.rotation.x, 0, s);
+        pelvis.position.y = lerp(pelvis.position.y, 0.90 - rep * 0.34, s);
+        torsoGroup.rotation.x = lerp(torsoGroup.rotation.x, rep * 0.30, s);
+        // Right leg bends, Left leg straight forward (Pistol Squat!)
+        rightLeg.hip.rotation.x = lerp(rightLeg.hip.rotation.x, -rep * 1.15, s);
+        rightLeg.knee.rotation.x = lerp(rightLeg.knee.rotation.x, 0.08 + rep * 1.75, s);
+        leftLeg.hip.rotation.x = lerp(leftLeg.hip.rotation.x, -1.25, s);
+        leftLeg.knee.rotation.x = lerp(leftLeg.knee.rotation.x, 0.06, s);
+        rightArm.shoulder.rotation.x = lerp(rightArm.shoulder.rotation.x, -1.25, s);
+        leftArm.shoulder.rotation.x = lerp(leftArm.shoulder.rotation.x, -1.25, s);
+        rightArm.elbow.rotation.x = -0.15;
+        leftArm.elbow.rotation.x = -0.15;
+      } else if (workoutType === 'gymnastics') {
+        pullupRig.visible = false;
+        var cycle = (t * 0.55) % 3.0; // 3-part gymnastics routine: Flip -> Cartwheel -> Salute
+        if (cycle < 1.0) {
+          // 1) High 360 Front Tuck Flip!
+          var p = cycle;
+          rayRoot.rotation.z = 0;
+          pelvis.position.y = 0.90 + Math.sin(p * Math.PI) * 0.92;
+          pelvis.rotation.x = p * Math.PI * 2;
+          rightLeg.hip.rotation.x = -1.1;
+          leftLeg.hip.rotation.x = -1.1;
+          rightLeg.knee.rotation.x = 1.65;
+          leftLeg.knee.rotation.x = 1.65;
+          rightArm.shoulder.rotation.x = -1.2;
+          leftArm.shoulder.rotation.x = -1.2;
+          rightArm.elbow.rotation.x = -1.2;
+          leftArm.elbow.rotation.x = -1.2;
+        } else if (cycle < 2.0) {
+          // 2) Full 360 Cartwheel!
+          var c = cycle - 1.0;
+          pelvis.rotation.x = 0;
+          pelvis.position.y = 0.95 + Math.sin(c * Math.PI) * 0.25;
+          rayRoot.position.x = Math.sin(c * Math.PI * 2) * 0.55;
+          rayRoot.rotation.z = c * Math.PI * 2;
+          rightArm.shoulder.rotation.z = -2.7;
+          leftArm.shoulder.rotation.z = 2.7;
+          rightArm.elbow.rotation.x = -0.1;
+          leftArm.elbow.rotation.x = -0.1;
+          rightLeg.hip.rotation.z = -0.55;
+          leftLeg.hip.rotation.z = 0.55;
+          rightLeg.hip.rotation.x = 0;
+          leftLeg.hip.rotation.x = 0;
+          rightLeg.knee.rotation.x = 0.05;
+          leftLeg.knee.rotation.x = 0.05;
+        } else {
+          // 3) Champion V-Salute Landing!
+          rayRoot.rotation.z = lerp(rayRoot.rotation.z, 0, s);
+          rayRoot.position.x = lerp(rayRoot.position.x, 0, s);
+          pelvis.rotation.x = 0;
+          pelvis.position.y = 0.90;
+          rightLeg.hip.rotation.z = -0.05;
+          leftLeg.hip.rotation.z = 0.05;
+          rightArm.shoulder.rotation.z = lerp(rightArm.shoulder.rotation.z, -2.55, s);
+          leftArm.shoulder.rotation.z = lerp(leftArm.shoulder.rotation.z, 2.55, s);
+          rightArm.shoulder.rotation.x = -0.2;
+          leftArm.shoulder.rotation.x = -0.2;
+          rightArm.elbow.rotation.x = -0.15;
+          leftArm.elbow.rotation.x = -0.15;
+        }
+      }
+    }
+
+    // ==================== 6. WEB AUDIO DHOL BEAT ====================
+    var audioCtx = null;
+    var beatInterval = null;
+
+    function startDholBeat() {
+      stopDholBeat();
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        var step = 0;
+        beatInterval = setInterval(function () {
+          if (mode !== 'dancing' || !audioCtx) return;
+          var now = audioCtx.currentTime;
+          var osc = audioCtx.createOscillator();
+          var gain = audioCtx.createGain();
+          var isBass = step % 2 === 0;
+          osc.type = isBass ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(isBass ? 135 : 310, now);
+          osc.frequency.exponentialRampToValueAtTime(isBass ? 52 : 140, now + 0.14);
+          gain.gain.setValueAtTime(isBass ? 0.24 : 0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.17);
+          step++;
+        }, 240);
+      } catch (e) {}
+    }
+
+
+
+    function playWhistleSound() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        var now = audioCtx.currentTime;
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1150, now);
+        osc.frequency.exponentialRampToValueAtTime(1850, now + 0.18);
+        osc.frequency.setValueAtTime(1450, now + 0.24);
+        osc.frequency.exponentialRampToValueAtTime(2150, now + 0.55);
+        gain.gain.setValueAtTime(0.01, now);
+        gain.gain.linearRampToValueAtTime(0.18, now + 0.06);
+        gain.gain.linearRampToValueAtTime(0.16, now + 0.45);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.62);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.65);
+      } catch (e) {}
+    }
+
+    function playClapSound() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        [0, 0.28, 0.56, 0.84, 1.12].forEach(function (delay) {
+          var now = audioCtx.currentTime + delay;
+          var osc = audioCtx.createOscillator();
+          var gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(780, now);
+          osc.frequency.exponentialRampToValueAtTime(180, now + 0.08);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.10);
+        });
+      } catch (e) {}
+    }
+
+    function stopDholBeat() {
+      if (beatInterval) { clearInterval(beatInterval); beatInterval = null; }
+    }
+
+    // ==================== 7. CONVERSATIONAL VOICE GAME ENGINE ====================
+    var convoState = 'chat';
+    var activeGame = null;
+    var gameData = {};
+
+    var TRIVIA_BANK = [
+      { q: 'Bharat ki capital city kaunsi hai?', a: ['new delhi', 'delhi', 'dilli'], ans: 'New Delhi' },
+      { q: 'Bhangra kis Indian state ka famous folk dance hai?', a: ['punjab'], ans: 'Punjab' },
+      { q: 'Hamare solar system ka sabse bada planet kaunsa hai?', a: ['jupiter', 'brihaspati'], ans: 'Jupiter' },
+      { q: 'Cricket world cup 2011 mein India ke captain kaun the?', a: ['dhoni', 'ms dhoni', 'mahendra singh dhoni'], ans: 'MS Dhoni' },
+      { q: 'Golden Temple kis shehar mein sthit hai?', a: ['amritsar'], ans: 'Amritsar' }
+    ];
+    var WORD_BANK = ['Bhangra', 'Apple', 'Elephant', 'Tiger', 'Rocket', 'Temple', 'Eagle', 'Energy'];
+
+    var cachedVoices = [];
+    var speechUnlocked = false;
+
+    function loadVoices() {
+      if (!('speechSynthesis' in window)) return;
+      cachedVoices = window.speechSynthesis.getVoices() || [];
+    }
+    if ('speechSynthesis' in window) {
+      loadVoices();
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+
+    function pickBestVoice() {
+      if (!cachedVoices.length) loadVoices();
+      if (!cachedVoices.length) return null;
+      var prefs = ['en-IN', 'hi-IN', 'en_IN', 'hi_IN', 'en-GB', 'en-US'];
+      for (var p = 0; p < prefs.length; p++) {
+        for (var i = 0; i < cachedVoices.length; i++) {
+          if ((cachedVoices[i].lang || '').toLowerCase().indexOf(prefs[p].toLowerCase()) !== -1) {
+            return cachedVoices[i];
+          }
+        }
+      }
+      return cachedVoices[0];
+    }
+
+    function unlockSpeech() {
+      if (speechUnlocked) return;
+      speechUnlocked = true;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+      } catch (e) {}
+      if ('speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.resume();
+          var u = new SpeechSynthesisUtterance('Sat Sri Akal Boss');
+          var v = pickBestVoice();
+          if (v) u.voice = v;
+          u.lang = (v && v.lang) || 'en-IN';
+          u.volume = 0.95;
+          u.rate = 1.02;
+          u.pitch = 0.92;
+          window.speechSynthesis.speak(u);
+        } catch (e) {}
+      }
+    }
+
+    document.addEventListener('pointerdown', unlockSpeech, { once: true });
+
+    var API_BASE = (window.location.hostname === 'jbai-astra.onrender.com' || window.location.hostname === 'jbai-astra-1.onrender.com')
+      ? window.location.origin
+      : 'https://jbai-astra.onrender.com';
+    var currentAudio = null;
+
+    function speakBrowserTTS(cleanText, finish) {
+      if ('speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+          window.speechSynthesis.resume();
+          var utter = new SpeechSynthesisUtterance(cleanText);
+          var v = pickBestVoice();
+          if (v) utter.voice = v;
+          utter.lang = (v && v.lang) || 'en-IN';
+          utter.volume = 1.0;
+          utter.rate = 1.02;
+          utter.pitch = 0.92;
+          utter.onend = finish;
+          utter.onerror = finish;
+          setTimeout(function () {
+            try { window.speechSynthesis.speak(utter); } catch (e) { finish(); }
+          }, 40);
+          setTimeout(finish, Math.max(2600, cleanText.length * 85));
+        } catch (e) { finish(); }
+      } else {
+        setTimeout(finish, 1800);
+      }
+    }
+
+    function speakRay(text, afterSpeak) {
+      replyLine.innerHTML = '<strong>Ray:</strong> ' + text;
+      isSpeaking = true;
+      statusDot.className = 'brand-dot speaking';
+      var cleanText = text.replace(/[*#]/g, '');
+      var doneCalled = false;
+      var finish = function () {
+        if (doneCalled) return;
+        doneCalled = true;
+        isSpeaking = false;
+        if (listeningActive) statusDot.className = 'brand-dot listening';
+        else statusDot.className = 'brand-dot';
+        if (afterSpeak) afterSpeak();
+        scheduleListenResume();
+      };
+
+      if (currentAudio) {
+        try { currentAudio.pause(); } catch (e) {}
+        currentAudio = null;
+      }
+
+      fetch(API_BASE + '/api/ray-voice', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: cleanText.slice(0, 500) })
+      }).then(function (resp) {
+        var ct = (resp.headers.get('content-type') || '').toLowerCase();
+        if (resp.ok && ct.indexOf('audio/') !== -1) {
+          return resp.blob().then(function (blob) {
+            var url = URL.createObjectURL(blob);
+            var aud = new Audio(url);
+            currentAudio = aud;
+            aud.onended = function () { URL.revokeObjectURL(url); finish(); };
+            aud.onerror = function () { URL.revokeObjectURL(url); speakBrowserTTS(cleanText, finish); };
+            aud.play().catch(function () { speakBrowserTTS(cleanText, finish); });
+          });
+        }
+        speakBrowserTTS(cleanText, finish);
+      }).catch(function () {
+        speakBrowserTTS(cleanText, finish);
+      });
+    }
+
+    function triggerAction(name) {
+      actionAnim = name;
+      actionTimer = 0;
+    }
+
+    function handleUserCommand(rawText) {
+      var text = (rawText || '').trim();
+      if (!text) return;
+      heardLine.textContent = 'You: "' + text + '"';
+      var low = text.toLowerCase();
+      if (isSleeping && !/(sleep|so ja|soja|good night|shubh ratri|सो जा)/i.test(low)) { isSleeping = false; }
+
+      // Light On / Off
+      if (/(light on|lamp on|lights on|batti jala|लाइट ऑन|बत्ती जला)/i.test(low)) {
+        lampOn = true;
+        lampLight.intensity = 1.65;
+        shadeMat.emissiveIntensity = 0.9;
+        hemi.intensity = 0.88;
+        keyLight.intensity = 1.25;
+        updateStatusUI('Light ON');
+        speakRay('Light on kar di Boss! Room chamak gaya!');
+        return;
+      }
+      if (/(light off|lamp off|lights off|batti bujha|andhera|लाइट ऑफ|बत्ती बुझा)/i.test(low)) {
+        lampOn = false;
+        lampLight.intensity = 0.0;
+        shadeMat.emissiveIntensity = 0.05;
+        hemi.intensity = 0.28;
+        keyLight.intensity = 0.35;
+        updateStatusUI('Light OFF');
+        speakRay('Light off kar di Boss, cozy night mode!');
+        return;
+      }
+
+      // Pick Up / Pick Down
+      if (/(pick up|pickup|uthao|उठाओ|उठा लो)/i.test(low)) {
+        if (holdingProp) {
+          speakRay('Boss, mere haath mein pehle se hi hai!');
+        } else {
+          commandWalkTo(pickProp.position.x + 0.15, Math.max(0.35, pickProp.position.z - 0.18), 'pickup', 'Picking Up...');
+          speakRay('Haanji Boss, abhi uthata hoon!');
+        }
+        return;
+      }
+      if (/(pick down|put down|drop|neeche rakho|rakh do|रख दो|नीचे रखो)/i.test(low)) {
+        if (!holdingProp) {
+          speakRay('Boss, mere haath mein abhi kuch nahi hai.');
+        } else {
+          if (mode === 'sitting') {
+            commandWalkTo(0, 0.55, 'putdown', 'Putting Down...');
+          } else {
+            triggerAction('pick');
+            setTimeout(function () {
+              scene.add(pickProp);
+              pickProp.position.set(rayRoot.position.x - 0.15, 0, rayRoot.position.z + 0.25);
+              holdingProp = false;
+            }, 320);
+          }
+          speakRay('Theek hai Boss, neeche rakh diya!');
+        }
+        return;
+      }
+
+      // Look Behind / Front / Left / Right
+      if (/(look behind|look back|peeche dekho|piche dekho|पीछे देखो)/i.test(low)) {
+        if (mode === 'sitting') commandWalkTo(0, 0.55, null, 'Looking Behind');
+        isLeaning = false;
+        headLookYaw = 0;
+        targetYaw = Math.PI;
+        updateStatusUI('Looking Behind');
+        speakRay('Peeche dekh raha hoon Boss!');
+        return;
+      }
+      if (/(look front|look forward|samne dekho|saamne dekho|aage dekho|सामने देखो|आगे देखो)/i.test(low)) {
+        isLeaning = false;
+        headLookYaw = 0;
+        targetYaw = 0;
+        updateStatusUI('Looking Front');
+        speakRay('Haanji Boss, ab seedha saamne dekh raha hoon!');
+        return;
+      }
+      if (/(look left|baayein dekho|left dekho|बाएं देखो|लेफ्ट देखो)/i.test(low)) {
+        headLookYaw = 0.78;
+        updateStatusUI('Looking Left');
+        speakRay('Left side dekh raha hoon Boss!');
+        return;
+      }
+      if (/(look right|daayein dekho|right dekho|दाएं देखो|राइट देखो)/i.test(low)) {
+        headLookYaw = -0.78;
+        updateStatusUI('Looking Right');
+        speakRay('Right side dekh raha hoon Boss!');
+        return;
+      }
+
+      // Lean Down
+      if (/(lean down|leen down|bend down|jhuk|झुक|नीचे झुको)/i.test(low)) {
+        if (mode === 'sitting') commandWalkTo(0, 0.55, null, 'Leaning Down');
+        isLeaning = true;
+        updateStatusUI('Leaning Down');
+        speakRay('Haanji Boss, aage jhuk gaya hoon!');
+        return;
+      }
+
+      // Run
+      if (/(\brun\b|bhago|daudo|भागो|दौड़ो|tez chalo)/i.test(low)) {
+        headLookYaw = 0;
+        commandWalkTo((Math.random() - 0.5) * 2.2, 0.95, null, 'Running', true);
+        speakRay('Chak de phatte Boss! Running mode ON!');
+        return;
+      }
+
+      // Exit game
+      if ((convoState === 'game_discuss' || convoState === 'game_active') &&
+          /(band karo|exit|quit|chhodo|stop game|khatam|bas khel|बंद करो|छोड़ो|खत्म)/i.test(low)) {
+        convoState = 'chat'; activeGame = null;
+        speakRay('Theek hai Boss, game yahin rok dete hain! Batao ab kya karein?');
+        return;
+      }
+
+      // Sit on Couch
+      if (/(baith|बैठ|sit|sofa|सोफा|couch|काउच|aaram|आराम)/i.test(low)) {
+        if (mode === 'sitting') {
+          speakRay('Main pehle se hi couch pe aaram se baitha hoon Boss!');
+        } else {
+          targetYaw = 0;
+          commandWalkTo(0, -0.56, 'sitting', 'Walking to Couch');
+          speakRay('Haanji Boss, main couch pe jaa ke baith raha hoon.');
+        }
+        return;
+      }
+
+      // Whistle
+      if (/(whistle|seeti|siti|सीटी)/i.test(low)) {
+        triggerAction('aha');
+        playWhistleSound();
+        updateStatusUI('Whistling');
+        speakRay('Wheee-whooo! Seeti bajayi Boss!');
+        return;
+      }
+
+      // Shout
+      if (/(shout|chillao|zor se|चिल्ला)/i.test(low)) {
+        triggerAction('shout');
+        updateStatusUI('Shouting');
+        speakRay('CHAK DE PHATTE BOSS! FULL ENERGY!');
+        return;
+      }
+
+      // Sleep
+      if (/(sleep|so jao|soja|sone jao|सो जा)/i.test(low)) {
+        isSleeping = true;
+        stopDholBeat();
+        if (mode !== 'sitting') commandWalkTo(0, -0.56, 'sitting', 'Sleeping');
+        else updateStatusUI('Sleeping');
+        speakRay('Good night Boss, main couch pe so raha hoon... Zzz.');
+        return;
+      }
+
+      // Good Morning / Wake Up
+      if (/(good morning|wake up|uth jao|subah|गुड मॉर्निंग)/i.test(low)) {
+        isSleeping = false;
+        lampOn = true;
+        lampLight.intensity = 1.65;
+        shadeMat.emissiveIntensity = 0.9;
+        hemi.intensity = 0.88;
+        keyLight.intensity = 1.25;
+        triggerAction('stretch');
+        updateStatusUI('Good Morning!');
+        speakRay('Good morning Boss! Naya din, naya josh — Sat Sri Akal!');
+        return;
+      }
+
+      // Good Night
+      if (/(good night|shubh ratri|गुड नाइट)/i.test(low)) {
+        isSleeping = true;
+        lampOn = false;
+        lampLight.intensity = 0.0;
+        shadeMat.emissiveIntensity = 0.05;
+        hemi.intensity = 0.28;
+        keyLight.intensity = 0.35;
+        stopDholBeat();
+        if (mode !== 'sitting') commandWalkTo(0, -0.56, 'sitting', 'Good Night');
+        else updateStatusUI('Good Night');
+        speakRay('Good night Boss! Sweet dreams, light off kar di hai.');
+        return;
+      }
+
+      // Fantastic
+      if (/(fantastic|zabardast|awesome|superb|शानदार)/i.test(low)) {
+        triggerAction('jump');
+        updateStatusUI('Fantastic!');
+        speakRay('Fantastic Boss! Ekdam zabardast!');
+        return;
+      }
+
+      // Wow
+      if (/(\bwow\b|waah|wah|kamaal|वाह|कमाल)/i.test(low)) {
+        triggerAction('clap');
+        playClapSound();
+        updateStatusUI('Wow!');
+        speakRay('Waaah Boss! Kamaal kar diya!');
+        return;
+      }
+
+      // Very Bad / Poor
+      if (/(very bad|\bpoor\b|bekaar|bakwas|kharab|बहुत बुरा|बेकार)/i.test(low)) {
+        triggerAction('headshake');
+        updateStatusUI('Disappointed');
+        speakRay('Oh no Boss, yeh toh kaafi poor raha... chalo isko milke behtar banate hain!');
+        return;
+      }
+
+      // Good
+      if (/(\bgood\b|badhiya|achha|accha|अच्छा|बढ़िया)/i.test(low) && !/morning|night/i.test(low)) {
+        triggerAction('wave');
+        updateStatusUI('Happy');
+        speakRay('Bahut badhiya Boss! Ekdam good!');
+        return;
+      }
+
+      // Aha
+      if (/(\baha\b|अहा|samajh gaya)/i.test(low)) {
+        triggerAction('aha');
+        updateStatusUI('Aha!');
+        speakRay('Aha! Ab poori baat samajh aayi Boss!');
+        return;
+      }
+
+      // Oh My God
+      if (/(oh my god|\bomg\b|hey bhagwan|हे भगवान)/i.test(low)) {
+        triggerAction('omg');
+        updateStatusUI('Shocked!');
+        speakRay('Oh my God! Sach mein Boss?!');
+        return;
+      }
+
+      // Shit
+      if (/(\bshit\b|gadbad|oops|शिट)/i.test(low)) {
+        triggerAction('facepalm');
+        updateStatusUI('Oops!');
+        speakRay('Oh shit! Koi baat nahi Boss, abhi sambhal lete hain!');
+        return;
+      }
+
+      // What Is This?
+      if (/(what is this|ye kya hai|yeh kya hai|kya hai ye|यह क्या है)/i.test(low)) {
+        triggerAction('shrug');
+        updateStatusUI('Confused');
+        speakRay('Yeh kya hai Boss? Mujhe toh thoda ajeeb lag raha hai!');
+        return;
+      }
+
+      // Gymnastics (Flip + Cartwheel + Salute)
+      if (/(gymnastic|जिमनास्टिक|flip|cartwheel|somersault|कलाबाजी)/i.test(low)) {
+        workoutType = 'gymnastics';
+        commandWalkTo(0, 0.72, 'workout', 'Gymnastics');
+        speakRay('Chak de phatte Boss! Dekho Gymnastics — Front Flip, Cartwheel aur Champion Salute!');
+        return;
+      }
+
+      // Workout: Single/Double Pushups, Pullups, Squats
+      if (/(single hand push|one hand push|ek haath.*push|सिंगल हैंड पुश)/i.test(low)) {
+        workoutType = 'single_pushup';
+        commandWalkTo(0, 0.72, 'workout', 'Single-Hand Pushups');
+        speakRay('Chak de phatte Boss! Dekho single hand pushups!');
+        return;
+      }
+      if (/(double hand push|pushup|push up|push-up|पुशअप)/i.test(low)) {
+        workoutType = 'double_pushup';
+        commandWalkTo(0, 0.72, 'workout', 'Double-Hand Pushups');
+        speakRay('Full power Boss! Double hand pushups shuru!');
+        return;
+      }
+      if (/(single hand pull|one hand pull|ek haath.*pull|सिंगल हैंड पुल)/i.test(low)) {
+        workoutType = 'single_pullup';
+        commandWalkTo(0, 0.72, 'workout', 'Single-Hand Pullups');
+        speakRay('Beast mode ON Boss! Single hand pullups!');
+        return;
+      }
+      if (/(double hand pull|pullup|pull up|pull-up|पुलअप)/i.test(low)) {
+        workoutType = 'double_pullup';
+        commandWalkTo(0, 0.72, 'workout', 'Double-Hand Pullups');
+        speakRay('Balle balle Boss! Double hand pullups shuru!');
+        return;
+      }
+      if (/(single leg squat|one leg squat|pistol squat|ek pair.*squat|सिंगल लेग स्क्वाट)/i.test(low)) {
+        workoutType = 'single_squat';
+        commandWalkTo(0, 0.72, 'workout', 'Single-Leg Squats');
+        speakRay('Balance check Boss! Single leg pistol squats!');
+        return;
+      }
+      if (/(double leg squat|squat|uthak baithak|स्क्वाट)/i.test(low)) {
+        workoutType = 'double_squat';
+        commandWalkTo(0, 0.72, 'workout', 'Double-Leg Squats');
+        speakRay('Leg day shuru Boss! Double leg squats!');
+        return;
+      }
+
+      // Clap
+      if (/(clap|taali|tali|ताली|clapping)/i.test(low)) {
+        triggerAction('clap');
+        playClapSound();
+        updateStatusUI('Clapping');
+        speakRay('Shabash Boss! Taaliyan!');
+        return;
+      }
+
+      // Shake Hand
+      if (/(shake hand|handshake|haath milao|hath milao|हाथ मिलाओ)/i.test(low)) {
+        triggerAction('shakehand');
+        updateStatusUI('Shaking Hand');
+        speakRay('Nice to meet you Boss! Haath milao!');
+        return;
+      }
+
+      // Join Hand / Namaste / Sat Sri Akal
+      if (/(join hand|haath jodo|hath jodo|हाथ जोड़ो|namaste|नमस्ते|sat sri akal|सत श्री अकाल)/i.test(low)) {
+        triggerAction('joinhand');
+        updateStatusUI('Joining Hands');
+        speakRay('Sat Sri Akal aur Namaste Boss! Haath jod ke pranam!');
+        return;
+      }
+
+      // Raise Hand
+      if (/(raise hand|hands up|haath upar|hath upar|हाथ ऊपर)/i.test(low)) {
+        triggerAction('raisehand');
+        updateStatusUI('Hands Raised');
+        speakRay('Haanji Boss, dono haath upar kar liye!');
+        return;
+      }
+
+      // All Dance Styles (Bhangra, Hip-Hop, Bollywood, Salsa, Robot, Showcase)
+      if (/(dance|डांस|naach|नाच|bhangra|भांगड़ा|hip hop|hiphop|हिप हॉप|bollywood|बॉलीवुड|salsa|सालसा|robot|रोबोट|zumba|ज़ुम्बा|cardio|कार्डियो|freestyle)/i.test(low)) {
+        targetYaw = 0;
+        danceShowcase = false;
+        if (/(hip hop|hiphop|हिप हॉप|breakdance)/i.test(low)) danceStyle = 'hiphop';
+        else if (/(bollywood|बॉलीवुड|desi)/i.test(low)) danceStyle = 'bollywood';
+        else if (/(salsa|सालसा|freestyle|party)/i.test(low)) danceStyle = 'salsa';
+        else if (/(robot|रोबोट)/i.test(low)) danceStyle = 'robot';
+        else if (/(zumba|ज़ुम्बा)/i.test(low)) danceStyle = 'zumba';
+        else if (/(cardio|कार्डियो)/i.test(low)) danceStyle = 'cardio';
+        else if (/(bhangra|भांगड़ा)/i.test(low)) danceStyle = 'bhangra';
+        else if (/(sabhi|all|change|next|koi aur|दूसरा|सभी)/i.test(low)) {
+          danceShowcase = true;
+          danceShowcaseTimer = 0;
+          danceStyle = 'bhangra';
+        } else {
+          danceShowcase = true;
+          danceShowcaseTimer = 0;
+          danceStyle = 'bhangra';
+        }
+        commandWalkTo(0, 0.72, 'dancing', 'Dance: ' + danceStyle.toUpperCase());
+        if (danceShowcase) {
+          speakRay('Chak de phatte Boss! Bhangra, Hip-Hop, Bollywood, Salsa aur Robot — sabhi dance styles dikha raha hoon!');
+        } else {
+          speakRay('Chak de phatte Boss! Dekho ' + danceStyle + ' dance!');
+        }
+        return;
+      }
+
+      // Stop / Stand Up
+      if (/(bas karo|stop|ruk|रुक|खड़े|खड़ा|stand|uth|उठ|बंद)/i.test(low) && !/game|गेम/i.test(low)) {
+        stopDholBeat();
+        if (mode === 'sitting') {
+          targetYaw = 0;
+          commandWalkTo(0, 0.55, null, 'Standing Up');
+          speakRay('Haanji Boss, khada ho gaya!');
+        } else {
+          mode = 'standing';
+          targetYaw = 0;
+          updateStatusUI('Standing');
+          speakRay('Theek hai Boss, main yahan khada hoon.');
+        }
+        return;
+      }
+
+      // Wave / Greet
+      if (/(^hi$|^hello$|^hey$|haath hilao|हाथ हिला|wave|bye)/i.test(low)) {
+        triggerAction('wave');
+        speakRay('Sat Sri Akal Boss! Haath hila ke welcome kar raha hoon!');
+        return;
+      }
+
+      // Jump / Celebrate
+      if (/(jump|कूद|kood|uchhal|उछल|shabash|शाबाश|balle)/i.test(low)) {
+        if (mode === 'sitting') {
+          commandWalkTo(0, 0.55, null, 'Standing to Jump');
+        }
+        triggerAction('jump');
+        speakRay('Balle balle Boss! Dekho jump!');
+        return;
+      }
+
+      // Turn / Rotate Ray
+      if (/(turn|mud|मुड़|palat|पलट|chakkar)/i.test(low)) {
+        if (mode === 'sitting') commandWalkTo(0, 0.55, null, 'Turning');
+        targetYaw += Math.PI * 0.5;
+        speakRay('Ghoom gaya Boss!');
+        return;
+      }
+
+      // Left / Right / Forward / Back / Center / Walk
+      if (/(left|लेफ्ट|baay|बाएं|बायें)/i.test(low)) {
+        var lx = Math.max(-1.65, rayRoot.position.x - 0.75);
+        var lz = mode === 'sitting' ? 0.55 : rayRoot.position.z;
+        commandWalkTo(lx, lz, null, 'Walking Left');
+        speakRay('Left side ja raha hoon Boss!');
+        return;
+      }
+
+      if (/(right|राइट|daay|दाएं|दायें)/i.test(low)) {
+        var rx = Math.min(1.65, rayRoot.position.x + 0.75);
+        var rz = mode === 'sitting' ? 0.55 : rayRoot.position.z;
+        commandWalkTo(rx, rz, null, 'Walking Right');
+        speakRay('Right side ja raha hoon Boss!');
+        return;
+      }
+
+      if (/(walk|वॉक|chal|चल|tehel|टहल|ghoom|घूम|idhar|इधर|aage|आगे|paas|पास|peeche|पीछे|piche|back|front|सामने|center|बीच)/i.test(low)) {
+        var tx = 0, tz = 0.85;
+        if (/idhar|इधर|aage|आगे|paas|पास|come|front|सामने/i.test(low)) { tx = 0; tz = 1.50; }
+        else if (/peeche|पीछे|piche|back/i.test(low)) { tx = 0; tz = 0.25; }
+        else if (/center|बीच/i.test(low)) { tx = 0; tz = 0.75; }
+        else { tx = (Math.random() > 0.5 ? 0.75 : -0.75); tz = 0.85; }
+        targetYaw = 0;
+        commandWalkTo(tx, tz, null, 'Walking');
+        speakRay('Chalo Boss, walk kar raha hoon!');
+        return;
+      }
+
+      // Conversational Game Trigger
+      if (convoState === 'chat' && /(game|गेम|khel|खेल|bore|बोर|play)/i.test(low)) {
+        convoState = 'game_discuss'; activeGame = null;
+        speakRay('Haan bilkul Boss! Batao kaunsa game khelna hai? Hum Stone-Paper-Scissors, Trivia Quiz, Number Guess, ya Word Chain khel sakte hain — pehle discuss aur decide kar lete hain!');
+        return;
+      }
+
+      if (convoState === 'game_discuss') {
+        if (/(rule|kaise|कैसे|kya hota|explain|batao|बताओ)/i.test(low)) {
+          speakRay('Stone-Paper-Scissors mein hum bol ke move chunenge; Trivia mein main sawal poochunga; Number Guess mein 1 se 100 ke beech number guess karna hoga; aur Word Chain mein aakhri letter se naya word bolna hoga. Kaunsa start karein?');
+          return;
+        }
+        if (/(stone|paper|scissor|patthar|पत्थर|kagaz|कागज|kainchi|कैंची)/i.test(low)) {
+          convoState = 'game_active'; activeGame = 'sps'; gameData = { you: 0, ray: 0 };
+          speakRay('Done Boss! Stone-Paper-Scissors shuru! Bolo apna move: Stone, Paper, ya Scissors?');
+          return;
+        }
+        if (/(trivia|quiz|क्विज|sawal|सवाल|gk|question)/i.test(low)) {
+          convoState = 'game_active'; activeGame = 'trivia'; gameData = { idx: 0, score: 0 };
+          speakRay('Badhiya choice! Trivia Quiz shuru karte hain. Pehla sawal: ' + TRIVIA_BANK[0].q);
+          return;
+        }
+        if (/(number|नंबर|guess|anko|1 se 100)/i.test(low)) {
+          convoState = 'game_active'; activeGame = 'number'; gameData = { secret: Math.floor(Math.random() * 100) + 1, tries: 0 };
+          speakRay('Awesome! Maine 1 se 100 ke beech ek number socha hai. Bolo aapka pehla guess kya hai?');
+          return;
+        }
+        if (/(word|वर्ड|chain|antakshari)/i.test(low)) {
+          convoState = 'game_active'; activeGame = 'wordchain'; gameData = { lastWord: 'Bhangra', score: 0 };
+          speakRay('Mazaa aayega! Word Chain shuru. Mera pehla word hai Bhangra — ab A se shuru hone wala word bolo!');
+          return;
+        }
+        speakRay('Achha idea hai! In chaaron mein se koi ek chuno — Stone-Paper-Scissors, Trivia Quiz, Number Guess, ya Word Chain?');
+        return;
+      }
+
+      if (convoState === 'game_active') {
+        if (activeGame === 'sps') {
+          var userMove = null;
+          if (/stone|rock|patthar|पत्थर/i.test(low)) userMove = 'Stone';
+          else if (/paper|kagaz|कागज/i.test(low)) userMove = 'Paper';
+          else if (/scissor|kainchi|कैंची/i.test(low)) userMove = 'Scissors';
+          if (!userMove) { speakRay('Boss, sirf Stone, Paper, ya Scissors bolo!'); return; }
+          var moves = ['Stone', 'Paper', 'Scissors'];
+          var rayMove = moves[Math.floor(Math.random() * 3)];
+          var msg = 'Aapne bola ' + userMove + ', mera move ' + rayMove + '. ';
+          if (userMove === rayMove) msg += 'Tie ho gaya!';
+          else if (
+            (userMove === 'Stone' && rayMove === 'Scissors') ||
+            (userMove === 'Paper' && rayMove === 'Stone') ||
+            (userMove === 'Scissors' && rayMove === 'Paper')
+          ) { gameData.you++; triggerAction('jump'); msg += 'Aap jeet gaye Boss!'; }
+          else { gameData.ray++; msg += 'Is baar main jeet gaya!'; }
+          msg += ' Score: Aap ' + gameData.you + ' - ' + gameData.ray + ' Ray. Agla move bolo!';
+          speakRay(msg);
+          return;
+        }
+        if (activeGame === 'trivia') {
+          var qObj = TRIVIA_BANK[gameData.idx];
+          var correct = qObj.a.some(function (ans) { return low.indexOf(ans) !== -1; });
+          var feedback = correct ? 'Bilkul sahi jawab Boss! ' : 'Close tha Boss, sahi jawab hai ' + qObj.ans + '. ';
+          if (correct) { gameData.score++; triggerAction('jump'); }
+          gameData.idx++;
+          if (gameData.idx >= TRIVIA_BANK.length) {
+            var finalScore = gameData.score;
+            convoState = 'chat'; activeGame = null;
+            speakRay(feedback + 'Quiz khatam! Aapka score raha ' + finalScore + ' out of ' + TRIVIA_BANK.length + '!');
+          } else {
+            speakRay(feedback + 'Agla sawal: ' + TRIVIA_BANK[gameData.idx].q);
+          }
+          return;
+        }
+        if (activeGame === 'number') {
+          var match = low.match(/\d+/);
+          if (!match) { speakRay('Boss, 1 se 100 ke beech koi number bolo!'); return; }
+          var guess = parseInt(match[0], 10);
+          gameData.tries++;
+          if (guess === gameData.secret) {
+            var tries = gameData.tries;
+            convoState = 'chat'; activeGame = null;
+            triggerAction('jump');
+            speakRay('Balle balle! Bilkul sahi — ' + guess + ' hi tha! Aapne ' + tries + ' tries mein guess kar liya!');
+          } else if (guess < gameData.secret) {
+            speakRay('Thoda aur bada number bolo Boss!');
+          } else {
+            speakRay('Thoda neeche aao Boss, chhota number bolo!');
+          }
+          return;
+        }
+        if (activeGame === 'wordchain') {
+          var word = low.replace(/[^a-z]/g, ' ').trim().split(/\s+/)[0] || '';
+          var needed = gameData.lastWord.slice(-1).toLowerCase();
+          if (!word || word[0] !== needed) {
+            speakRay('Boss, "' + needed.toUpperCase() + '" se shuru hone wala word bolo!');
+            return;
+          }
+          var nextChar = word.slice(-1).toLowerCase();
+          var replyWord = WORD_BANK.find(function (w) { return w[0].toLowerCase() === nextChar; }) || (nextChar.toUpperCase() + 'ing');
+          gameData.lastWord = replyWord;
+          speakRay('Mast! Mera word hai ' + replyWord + '. Ab aap ' + replyWord.slice(-1).toUpperCase() + ' se bolo!');
+          return;
+        }
+      }
+
+      // Phase 2: Gemini AI + Live Google Search + Supabase Memory
+      replyLine.innerHTML = '<strong>Ray:</strong> <em>Soch raha hoon Boss...</em>';
+      fetch(API_BASE + '/api/ray-chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text })
+      }).then(function (r) { return r.json(); }).then(function (data) {
+        if (data && data.reply) {
+          speakRay(data.reply);
+        } else {
+          speakRay('Haanji Boss, "' + text + '" sun liya! Live server deploy hone ke baad main har sawal ka AI jawab bhi dunga.');
+        }
+      }).catch(function () {
+        if (/naam|नाम|kaun ho|who are you/i.test(low)) {
+          triggerAction('wave');
+          speakRay('Main Ray hoon — Rayansh Singh, aapka dashing 3D Sardar bhai!');
+        } else {
+          speakRay('Haanji Boss, "' + text + '" sun liya! Phase 2 backend live hote hi main Gemini + Google Search se iska poora jawab dunga.');
+        }
+      });
+    }
+
+    // ==================== 8. HANDS-FREE VOICE RECOGNITION ====================
+    var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    var recognition = null;
+    var listeningActive = false;
+    var micToggleBtn = document.getElementById('micToggleBtn');
+    var micLabel = document.getElementById('micLabel');
+
+    function scheduleListenResume() {
+      if (!listeningActive || !recognition || isSpeaking) return;
+      setTimeout(function () {
+        if (listeningActive && !isSpeaking) {
+          try { recognition.start(); } catch (e) {}
+        }
+      }, 280);
+    }
+
+    function toggleVoice() {
+      if (!SpeechRec) {
+        speakRay('Boss, is browser mein Speech Recognition support nahi hai — neeche text box se command dein!');
+        return;
+      }
+      if (listeningActive) {
+        listeningActive = false;
+        try { recognition.stop(); } catch (e) {}
+        micToggleBtn.classList.remove('active');
+        micLabel.textContent = 'Voice: OFF';
+        statusDot.className = 'brand-dot';
+        return;
+      }
+      if (!recognition) {
+        recognition = new SpeechRec();
+        recognition.lang = 'en-IN';
+        recognition.interimResults = false;
+        recognition.continuous = false;
+        recognition.onresult = function (ev) {
+          handleUserCommand(ev.results[0][0].transcript);
+        };
+        recognition.onend = function () { scheduleListenResume(); };
+        recognition.onerror = function () { scheduleListenResume(); };
+      }
+      listeningActive = true;
+      micToggleBtn.classList.add('active');
+      micLabel.textContent = 'Listening...';
+      statusDot.className = 'brand-dot listening';
+      try { recognition.start(); } catch (e) {}
+    }
+
+    micToggleBtn.addEventListener('click', toggleVoice);
+
+    var textInput = document.getElementById('textInput');
+    var sendBtn = document.getElementById('sendBtn');
+    sendBtn.addEventListener('click', function () {
+      var val = textInput.value; textInput.value = ''; handleUserCommand(val);
+    });
+    textInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { var val = textInput.value; textInput.value = ''; handleUserCommand(val); }
+    });
+
+    // ==================== 9. MAIN ANIMATION LOOP ====================
+    var clock = new THREE.Clock();
+    var blinkTimer = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      var dt = Math.min(clock.getDelta(), 0.05);
+      var t = clock.elapsedTime;
+
+      blinkTimer += dt;
+      var blinkClosed = (blinkTimer % 3.8) > 3.65;
+      var lidRot = (isSleeping || blinkClosed) ? 0.16 : -0.85;
+      for (var i = 0; i < eyelids.length; i++) {
+        eyelids[i].rotation.x = lerp(eyelids[i].rotation.x, lidRot, 0.35);
+      }
+
+      if (isSpeaking) {
+        mouthInner.scale.y = 0.25 + Math.abs(Math.sin(t * 16)) * 0.55;
+      } else {
+        mouthInner.scale.y = lerp(mouthInner.scale.y, 0.24, 0.25);
+      }
+
+      if (actionAnim) {
+        actionTimer += dt;
+        if (((actionAnim === 'wave' || actionAnim === 'clap' || actionAnim === 'joinhand' || actionAnim === 'shakehand' || actionAnim === 'raisehand' || actionAnim === 'stretch' || actionAnim === 'omg' || actionAnim === 'facepalm' || actionAnim === 'shrug' || actionAnim === 'headshake' || actionAnim === 'shout' || actionAnim === 'aha') && actionTimer > 2.6) || (actionAnim === 'jump' && actionTimer > 0.78) || (actionAnim === 'pick' && actionTimer > 0.85)) {
+          actionAnim = null;
+          actionTimer = 0;
+        }
+      }
+      if (mode === 'sitting') setPoseSitting(dt, t);
+      else if (mode === 'standing') setPoseStanding(dt, t);
+      else if (mode === 'walking') setPoseWalking(dt, t);
+      else if (mode === 'dancing') setPoseDancing(dt, t);
+      else if (mode === 'workout') setPoseWorkout(dt, t);
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', function () {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+
+    // ==================== ASTRA OVERLAY BRIDGE ====================
+    window.addEventListener('message', function (ev) {
+      var d = ev && ev.data;
+      if (!d || typeof d !== 'object') return;
+      if (d.type === 'ray_walk_in') {
+        rayRoot.position.set(1.35, 0, 0.55);
+        commandWalkTo(0, 0.55, null, 'Walking In');
+      } else if (d.type === 'ray_speak' && d.text) {
+        triggerAction('wave');
+        speakRay(String(d.text));
+      } else if (d.type === 'ray_cmd' && d.text) {
+        handleUserCommand(String(d.text));
+      }
+    });
+
+    animate();
+  })();
+  </script>
+</body>
+</html>
