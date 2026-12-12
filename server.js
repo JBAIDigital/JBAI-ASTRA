@@ -1,3 +1,4 @@
+```javascript
 require('dotenv').config();
 const path = require('path');
 const express = require('express');
@@ -45,6 +46,12 @@ app.get('/', (req, res) => {
   res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   res.sendFile(path.join(__dirname, 'index.html'));
 });
+
+app.get('/rey', (req, res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.sendFile(path.join(__dirname, 'rey.html'));
+});
+
 app.use(express.static(__dirname, {
   setHeaders: (res, filePath) => {
     if (filePath.endsWith('index.html')) {
@@ -320,5 +327,128 @@ app.post('/api/state', verifyOwner, verifyGuard, async (req, res) => {
   }
 });
 
+
+// ==================== PHASE 2: RAY AI COMPANION (GEMINI + SEARCH + MEMORY + VOICE) ====================
+app.post('/api/ray-chat', chatLimiter, async (req, res) => {
+  try {
+    const message = String((req.body && req.body.message) || '').slice(0, 4000).trim();
+    if (!message) return res.status(400).json({ error: 'Message required' });
+    const key = process.env.GEMINI_API_KEY;
+    if (!key) return res.status(500).json({ error: 'GEMINI_API_KEY missing on server' });
+
+    // Load Ray's recent memory from Supabase if available
+    let history = [];
+    if (supabase) {
+      try {
+        const memRes = await supabase
+          .from('astra_state')
+          .select('data')
+          .eq('id', 'ray_memory')
+          .maybeSingle();
+        if (memRes && memRes.data && memRes.data.data && Array.isArray(memRes.data.data.history)) {
+          history = memRes.data.data.history.slice(-10);
+        }
+      } catch (e) {}
+    }
+
+    const historyText = history.map((h) => h.role + ': ' + h.text).join('\n');
+    const raySystem =
+      'You are Ray (Rayansh Singh), a warm, dashing, energetic Punjabi Sardar AI companion for Boss (Gurvinder Singh, CEO of JBAI Digital Marketing & Jhankar Beat Dance Company in Gurugram). ' +
+      'Reply in crisp, natural, friendly Hinglish (2-3 short spoken sentences max, no markdown bullets or asterisks). ' +
+      'Use Google Search whenever asked about current news, weather, sports scores, prices, or live facts.\n\n' +
+      (historyText ? ('Recent conversation memory:\n' + historyText + '\n\n') : '') +
+      'Boss says: ' + message;
+
+    const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+    let reply = '';
+    let lastError = 'Ray could not connect right now.';
+
+    for (const model of models) {
+      try {
+        const resp = await fetchTimeout(
+          'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + key,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: raySystem }] }],
+              tools: [{ google_search: {} }]
+            })
+          },
+          25000
+        );
+        const data = await resp.json();
+        if (resp.ok && data.candidates && data.candidates[0] && data.candidates[0].content) {
+          reply = (data.candidates[0].content.parts || []).map((p) => p.text || '').join(' ').trim();
+          if (reply) break;
+        }
+        lastError = (data.error && data.error.message) || lastError;
+      } catch (e) {
+        lastError = e.message || lastError;
+      }
+    }
+
+    if (!reply) return res.status(502).json({ error: lastError });
+
+    // Save updated memory back to Supabase
+    if (supabase) {
+      try {
+        const nextHistory = history.concat([
+          { role: 'Boss', text: message },
+          { role: 'Ray', text: reply }
+        ]).slice(-16);
+        await supabase
+          .from('astra_state')
+          .upsert([{ id: 'ray_memory', data: { history: nextHistory }, updated_at: new Date().toISOString() }], { onConflict: 'id' });
+      } catch (e) {}
+    }
+
+    res.json({ ok: true, reply: reply });
+  } catch (err) {
+    res.status(500).json({ error: 'Ray AI error: ' + (err.message || 'unknown') });
+  }
+});
+
+app.post('/api/ray-voice', chatLimiter, async (req, res) => {
+  try {
+    const text = String((req.body && req.body.text) || '').slice(0, 600).trim();
+    if (!text) return res.status(400).json({ error: 'Text required' });
+    const elevenKey = process.env.ELEVENLABS_API_KEY;
+    const voiceId = process.env.RAY_VOICE_ID;
+
+    if (!elevenKey || !voiceId) {
+      return res.json({ ok: false, fallback: true, reason: 'ELEVENLABS_API_KEY or RAY_VOICE_ID not set yet' });
+    }
+
+    const resp = await fetchTimeout(
+      'https://api.elevenlabs.io/v1/text-to-speech/' + encodeURIComponent(voiceId),
+      {
+        method: 'POST',
+        headers: {
+          'xi-api-key': elevenKey,
+          'Content-Type': 'application/json',
+          'Accept': 'audio/mpeg'
+        },
+        body: JSON.stringify({
+          text: text,
+          model_id: 'eleven_multilingual_v2',
+          voice_settings: { stability: 0.45, similarity_boost: 0.85, style: 0.35, use_speaker_boost: true }
+        })
+      },
+      20000
+    );
+
+    if (!resp.ok) {
+      return res.json({ ok: false, fallback: true, reason: 'ElevenLabs status ' + resp.status });
+    }
+    const buf = Buffer.from(await resp.arrayBuffer());
+    res.set('Content-Type', 'audio/mpeg');
+    res.send(buf);
+  } catch (err) {
+    res.json({ ok: false, fallback: true });
+  }
+});
+
 const port = process.env.PORT || 3000;
 app.listen(port, () => console.log('JBAI Astra + BrandLive Auto-Post running on port ' + port));
+```
