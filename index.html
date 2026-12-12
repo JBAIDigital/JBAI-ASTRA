@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -403,6 +404,31 @@
     }
     .cal-day.selected .cal-dot { background: #090412; }
   </style>
+  <meta name="theme-color" content="#050505">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="JBAI Astra">
+  <script>
+    (function(){
+      try {
+        var iconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#050505"/><circle cx="96" cy="96" r="64" fill="#c084fc" opacity="0.22"/><text x="96" y="114" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="62" fill="#f5e8ff">JA</text></svg>';
+        var manifest = {
+          name: 'JBAI Astra - CEO Command Center',
+          short_name: 'JBAI Astra',
+          start_url: '/',
+          display: 'standalone',
+          background_color: '#050505',
+          theme_color: '#c084fc',
+          icons: [{ src: 'data:image/svg+xml;utf8,' + encodeURIComponent(iconSvg), sizes: '192x192', type: 'image/svg+xml' }]
+        };
+        var blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        var link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = URL.createObjectURL(blob);
+        document.head.appendChild(link);
+      } catch(e) {}
+    })();
+  </script>
 </head>
 <body>
   <canvas id="astraBgCanvas" aria-hidden="true"></canvas>
@@ -440,6 +466,7 @@
         <button type="button" class="tab-btn active" data-view="voice">&bull; Voice &amp; Chat</button>
         <button type="button" class="tab-btn" data-view="tasks">&bull; Tasks (<span id="taskCount">0</span>)</button>
         <button type="button" class="tab-btn" data-view="memory">&bull; Memory</button>
+        <button type="button" class="tab-btn" data-view="clouddata">&bull; Cloud Data</button>
         <button type="button" class="tab-btn" data-view="briefs">&bull; Daily Briefs</button>
 
         <div class="nav-group" id="deskOfficeGroup">
@@ -460,7 +487,6 @@
             <button type="button" class="tab-btn" data-view="jbdc-studio">&bull; JBDC Studio Manager</button>
             <button type="button" class="tab-btn" data-view="jbdc-attend">&bull; StudioTrack Attendance</button>
             <button type="button" class="tab-btn" data-view="jbdc-erp">&bull; JBDC CloudERP</button>
-        <button type="button" class="tab-btn" data-view="jbdc-crm">&bull; JBDC CRM</button>
             <button type="button" class="tab-btn" data-view="jbdc-crm">&bull; JBDC CRM</button>
           </div>
         </div>
@@ -486,6 +512,7 @@
     <button type="button" class="tab-btn active" data-view="voice">&bull; Voice &amp; Chat</button>
     <button type="button" class="tab-btn" data-view="tasks">&bull; Tasks (<span id="mobTaskCount">0</span>)</button>
     <button type="button" class="tab-btn" data-view="memory">&bull; Memory</button>
+    <button type="button" class="tab-btn" data-view="clouddata">&bull; Cloud Data</button>
     <button type="button" class="tab-btn" data-view="briefs">&bull; Daily Briefs</button>
 
     <details class="mob-group" open>
@@ -577,6 +604,16 @@
             <input id="chatInput" placeholder="Ask Astra anything — world knowledge, coding, business, JBDC..." required>
             <button type="submit" class="btn btn-gold">Send</button>
           </form>
+          <div style="display:flex;gap:0.45rem;flex-wrap:wrap;margin-top:0.7rem;padding-top:0.7rem;border-top:1px solid rgba(192,132,252,0.16);">
+            <button type="button" class="btn btn-outline" id="ultronLoopBtn" style="padding:0.35rem 0.7rem;font-size:0.76rem;">&#9889; Bolo Boss: OFF</button>
+            <button type="button" class="btn btn-outline" id="quickNoteBtn" style="padding:0.35rem 0.7rem;font-size:0.76rem;">&#128221; Quick Note</button>
+            <button type="button" class="btn btn-outline" id="quickRemBtn" style="padding:0.35rem 0.7rem;font-size:0.76rem;">&#9200; Reminder</button>
+            <button type="button" class="btn btn-outline" id="quickWaBtn" style="padding:0.35rem 0.7rem;font-size:0.76rem;">&#128172; Open WhatsApp</button>
+          </div>
+          <div id="ultronNotesWrap" style="margin-top:0.75rem;">
+            <div style="font-size:0.76rem;color:var(--muted);margin-bottom:0.35rem;">&#9889; Ultron Quick Notes (Synced to Cloud)</div>
+            <div id="ultronNotesList" style="display:flex;flex-direction:column;gap:0.35rem;"></div>
+          </div>
         </div>
       </div>
     </section>
@@ -599,6 +636,72 @@
       </div>
     </section>
 
+    <!-- VIEW: CLOUD DATA DIRECTORY -->
+    <section id="view-clouddata" class="view">
+      <div class="card" style="margin-bottom:1.1rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">
+          <div>
+            <h3 style="margin-bottom:0.2rem;">&#9729;&#65039; Cloud Database Directory (Supabase Synced)</h3>
+            <p style="margin:0;color:var(--muted);font-size:0.84rem;">Schools, Clients, Companies, Colleges ya koi bhi naya dataset ek jagah save karein aur category filter se dekhein.</p>
+          </div>
+          <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+            <span class="pill" id="cdSyncBadge">Cloud: Locked</span>
+            <button type="button" class="btn btn-outline" id="cdSyncNowBtn" style="padding:0.38rem 0.75rem;font-size:0.78rem;">Sync Now</button>
+            <button type="button" class="btn btn-outline" id="cdPullNowBtn" style="padding:0.38rem 0.75rem;font-size:0.78rem;">Load Cloud</button>
+          </div>
+        </div>
+        <div id="cdLockRow" style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;margin-top:0.75rem;">
+          <input id="cdSecretQuick" type="password" placeholder="Enter APP_OWNER_SECRET to auto-sync with Supabase" style="max-width:320px;">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3 id="cdFormTitle">Add Cloud Record</h3>
+          <form id="cloudRecForm">
+            <div class="field">
+              <label for="cdCategory">Dataset / Category</label>
+              <select id="cdCategory"></select>
+            </div>
+            <div class="field">
+              <label for="cdNewCat">Or Create New Dataset Name (Optional)</label>
+              <input id="cdNewCat" placeholder="e.g. Societies Data, Wedding Leads, Vendors">
+            </div>
+            <div class="field">
+              <label for="cdName">Name / School / Company *</label>
+              <input id="cdName" required placeholder="e.g. DPS Sector 67 / ABC Pvt Ltd">
+            </div>
+            <div class="grid-2">
+              <div class="field"><label for="cdPhone">Contact Number</label><input id="cdPhone" placeholder="+91 98XXXXXXXX"></div>
+              <div class="field"><label for="cdEmail">Email ID</label><input id="cdEmail" type="email" placeholder="info@example.com"></div>
+            </div>
+            <div class="field"><label for="cdCity">City / Address</label><input id="cdCity" placeholder="e.g. Sector 67, Gurugram"></div>
+            <div class="field"><label for="cdNotes">Notes / Status</label><input id="cdNotes" placeholder="e.g. Principal contact, Follow up Monday"></div>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+              <button type="submit" class="btn btn-gold" id="cdSaveBtn">Save to Cloud</button>
+              <button type="button" class="btn btn-outline" id="cdCancelEditBtn" style="display:none;">Cancel Edit</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;">
+            <h3 style="margin:0;">Saved Cloud Records (<span id="cdTotalCount">0</span>)</h3>
+            <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+              <input type="file" id="cdCsvFileInput" accept=".csv" style="display:none;">
+              <button type="button" class="btn btn-outline" id="cdImportCsvBtn" style="padding:0.35rem 0.7rem;font-size:0.75rem;">Import CSV</button>
+              <button type="button" class="btn btn-outline" id="cdExportCsvBtn" style="padding:0.35rem 0.7rem;font-size:0.75rem;">Export CSV</button>
+            </div>
+          </div>
+          <div id="cloudFilterChips" style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.75rem;"></div>
+          <div class="field" style="margin-bottom:0.75rem;">
+            <input id="cloudDataSearch" placeholder="Search by name, phone, email, city, or notes...">
+          </div>
+          <div id="cloudRecordsList" style="display:flex;flex-direction:column;gap:0.55rem;max-height:480px;overflow-y:auto;"></div>
+        </div>
+      </div>
+    </section>
+
     <!-- VIEW: MEMORY -->
     <section id="view-memory" class="view">
       <div class="card">
@@ -616,6 +719,20 @@
           <div class="field"><label for="memCity">Location</label><input id="memCity" value="Sector 67, Gurugram"></div>
         </div>
         <button type="button" class="btn btn-gold" id="saveMemBtn">Save Memory</button>
+      </div>
+
+      <div class="card" style="margin-top:1.2rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:0.65rem;">
+          <div>
+            <h3 style="margin-bottom:0.2rem;">&#9889; Ultron Custom Skills (Boss Rules)</h3>
+            <p style="margin:0;color:var(--muted);font-size:0.84rem;">Write your custom rules here. Astra follows these instructions on every reply.</p>
+          </div>
+        </div>
+        <div class="field">
+          <label for="ultronSkillsInput">Active Skills &amp; Behaviour Rules</label>
+          <textarea id="ultronSkillsInput" rows="4" placeholder="- Answer crisp in Hinglish&#10;- Always highlight JBAI Rs 199 offer for leads&#10;- Remind me of Sector 67 studio priorities"></textarea>
+        </div>
+        <button type="button" class="btn btn-gold" id="saveSkillsBtn">Save Skills</button>
       </div>
 
       <div class="card" style="margin-top:1.2rem;">
@@ -1277,7 +1394,7 @@
     (function () {
       'use strict';
       const STORE = 'jbai_astra_v4';
-      const API_BASE = (window.location.hostname === 'jbai-astra-1.onrender.com') ? '' : 'https://jbai-astra-1.onrender.com';
+      const API_BASE = (['jbai-astra.onrender.com', 'jbai-astra-1.onrender.com', 'localhost', '127.0.0.1'].includes(window.location.hostname)) ? '' : 'https://jbai-astra.onrender.com';
       const SESSION_SEC_KEY = 'jbai_astra_owner_sec';
       function esc(s) {
         return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -1291,7 +1408,7 @@
           if (v) sessionStorage.setItem(SESSION_SEC_KEY, v);
           else sessionStorage.removeItem(SESSION_SEC_KEY);
         } catch (e) {}
-        ['updSecret', 'blOwnerSecret', 'cloudOwnerSecret'].forEach((id) => {
+        ['updSecret', 'blOwnerSecret', 'cloudOwnerSecret', 'cdSecretQuick'].forEach((id) => {
           const el = document.getElementById(id);
           if (el && el.value.trim() !== v) el.value = v;
         });
@@ -1426,12 +1543,24 @@
         if (raw) state = JSON.parse(raw);
       } catch (e) {}
       if (!state.voiceLang) state.voiceLang = 'hi-IN';
+      if (!Array.isArray(state.ultronNotes)) state.ultronNotes = [];
+      const DEFAULT_SCHOOL_CLOUD = [{"id": 900101, "category": "Schools Data", "name": "Kids Kingdom (Malibu Towne)", "phone": "+91 88002 40777", "email": "enquiry@kidskingdom.in.net", "city": "Sector 47, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900102, "category": "Schools Data", "name": "ABC Blocks Play School (C Block)", "phone": "+91 80593 04531", "email": "", "city": "Sector 47, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900103, "category": "Schools Data", "name": "Shemrock Happy Faces (Ghelot Farms)", "phone": "+91 96439 92234", "email": "happyfaces@shemrock.com", "city": "Sector 47, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900104, "category": "Schools Data", "name": "Kidz World Day Care", "phone": "+91 88519 21142", "email": "", "city": "Sector 47, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900105, "category": "Schools Data", "name": "Productive Minds (Malibu Towne)", "phone": "+91 97119 00854", "email": "productivemindsmontessori@gmail.com", "city": "Sector 47, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900106, "category": "Schools Data", "name": "GD Goenka La Petite (Malibu Towne)", "phone": "+91 98181 44366", "email": "gdglp.admn@gmail.com", "city": "Sector 47, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900107, "category": "Schools Data", "name": "KLAY Malibu Towne", "phone": "+91 76767 08888", "email": "admissions@klay.co.in", "city": "Sector 47, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900108, "category": "Schools Data", "name": "The Symphoria School (South City II)", "phone": "+91 92203 42221", "email": "info@thesymphoriaschool.com", "city": "Sector 49, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900109, "category": "Schools Data", "name": "Kids Kingdom (Bestech Park View 2)", "phone": "+91 88002 40777", "email": "enquiry@kidskingdom.in.net", "city": "Sector 49, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900110, "category": "Schools Data", "name": "HEI Schools (Uppal Southend)", "phone": "+91 99106 69519", "email": "contact-us@heischoolssec49gurgaon.com", "city": "Sector 49, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900111, "category": "Schools Data", "name": "KLAY Uppal Southend", "phone": "+91 76767 08888", "email": "admissions@klay.co.in", "city": "Sector 49, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900112, "category": "Schools Data", "name": "Kangaroo Kids (Orchid Petals)", "phone": "+91 95821 13737", "email": "gurgaon.southcity2@kangarookids.co.in", "city": "Sector 49, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900113, "category": "Schools Data", "name": "Sanfort Global Preschool (Uppal Southend)", "phone": "+91 98102 00193", "email": "gurugram49@sanfortglobalpreschool.com", "city": "Sector 49, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900114, "category": "Schools Data", "name": "Younglings Early Years (South City II)", "phone": "", "email": "", "city": "Sector 49, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900115, "category": "Schools Data", "name": "Headstart / The Sora House (Nirvana Country)", "phone": "+91 95998 80446", "email": "", "city": "Sector 50, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900116, "category": "Schools Data", "name": "Little Millets (Mayfield Garden)", "phone": "+91 97186 38833", "email": "lmsector50gurgaon@gmail.com", "city": "Sector 50, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900117, "category": "Schools Data", "name": "Beansprouts Pre-Primary (Nirvana)", "phone": "+91 98731 68900", "email": "admissions@beansprouts.in", "city": "Sector 50, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900118, "category": "Schools Data", "name": "Bella Mente Preschool (Nirvana Country)", "phone": "+91 98212 80735", "email": "", "city": "Sector 50, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900119, "category": "Schools Data", "name": "Peas in Pod Preschool (Nirvana Country)", "phone": "+91 93117 72466", "email": "", "city": "Sector 50, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900120, "category": "Schools Data", "name": "EuroKids (Nirvana Country)", "phone": "+91 92665 30404", "email": "jasmeetkaursaluja2@gmail.com", "city": "Sector 50, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900121, "category": "Schools Data", "name": "Footprints Preschool (Nirvana Country)", "phone": "+91 74062 22118", "email": "admin@footprintseducation.in", "city": "Sector 50, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900122, "category": "Schools Data", "name": "Makoons Kids Unplugged (Mayfield Garden)", "phone": "+91 92179 25666", "email": "sector51.gurugram@makoons.com", "city": "Sector 51, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900123, "category": "Schools Data", "name": "KLAY Sector 51 (Mayfield Garden)", "phone": "+91 76767 08888", "email": "admissions@klay.co.in", "city": "Sector 51, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900124, "category": "Schools Data", "name": "Kingdom of Kids (Orchid Island)", "phone": "+91 96500 87233", "email": "principal@kingdomofkidsgurgaon.com", "city": "Sector 51, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900125, "category": "Schools Data", "name": "Footprints (Mayfield Garden)", "phone": "+91 74062 22118", "email": "admin@footprintseducation.in", "city": "Sector 51, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900126, "category": "Schools Data", "name": "Ragersville Preschool (Mayfield Garden)", "phone": "+91 96679 53900", "email": "", "city": "Sector 51, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900127, "category": "Schools Data", "name": "Devine Child Development Centre", "phone": "+91 87440 97777", "email": "Devinechilddevelopmentcentre@gmail.com", "city": "Sector 51, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900128, "category": "Schools Data", "name": "Ipsaa (Mayfield Garden)", "phone": "1800 121 2467 (Toll-Free)", "email": "admissions@ipsaa.in", "city": "Sector 51, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900129, "category": "Schools Data", "name": "Little Unicorn's International (RD City)", "phone": "+91 87290 12345", "email": "littleunicorninternational@gmail.com", "city": "Sector 52, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900130, "category": "Schools Data", "name": "Weeones Preschool (Mayfield Garden)", "phone": "+91 74280 21329", "email": "support@weeonesschool.com", "city": "Sector 52, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900131, "category": "Schools Data", "name": "Camp Giraffe Preschool (Ardee City)", "phone": "+91 98108 78399", "email": "campgiraffepreschool@gmail.com", "city": "Sector 52, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900132, "category": "Schools Data", "name": "EuroKids (Ardee City)", "phone": "+91 85953 42991", "email": "eurokids.ardeecity@gmail.com", "city": "Sector 52, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900133, "category": "Schools Data", "name": "Kidzee Pebbles (Ardee City)", "phone": "+91 85708 05115", "email": "kidzee5140@kidzee.com", "city": "Sector 52, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900134, "category": "Schools Data", "name": "ABC Blocks Play School (Wazirabad)", "phone": "+91 98733 83216", "email": "", "city": "Sector 52, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900135, "category": "Schools Data", "name": "Little Hearts Playschool (Ardee City)", "phone": "+91 88603 07603", "email": "", "city": "Sector 52, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900136, "category": "Schools Data", "name": "Kilkari Preschool (Sushant Lok 2)", "phone": "+91 70118 68935", "email": "", "city": "Sector 55, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900137, "category": "Schools Data", "name": "Creator Kids Preschool (Sushant Lok 2)", "phone": "+91 87508 60760", "email": "", "city": "Sector 55, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900138, "category": "Schools Data", "name": "PSG Clifton Early Years (Sushant Lok 2)", "phone": "+91 97177 55998", "email": "school@psg-clifton.com", "city": "Sector 55, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900139, "category": "Schools Data", "name": "Orchids The International School (Sec 55)", "phone": "+91 99994 31999", "email": "info@orchids.edu.in", "city": "Sector 55, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900140, "category": "Schools Data", "name": "Good Shepherd Vaatsalya", "phone": "+91 98101 07207", "email": "", "city": "Sector 56, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900141, "category": "Schools Data", "name": "Little Posies / Kids Playschool (Block A)", "phone": "+91 99531 20380", "email": "", "city": "Sector 56, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900142, "category": "Schools Data", "name": "Oxford Kids Preschool", "phone": "+91 98993 76051", "email": "", "city": "Sector 56, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900143, "category": "Schools Data", "name": "Cambridge Montessori (Block B)", "phone": "+91 97113 60210", "email": "cambridgesector56@gmail.com", "city": "Sector 56, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900144, "category": "Schools Data", "name": "Steddy Playschool (Sushant Lok III)", "phone": "+91 99991 64831", "email": "steddybuddy@gmail.com", "city": "Sector 57, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900145, "category": "Schools Data", "name": "Nest Play School (Sushant Lok 2)", "phone": "+91 95994 13111", "email": "nestpreschool2007@gmail.com", "city": "Sector 57, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900146, "category": "Schools Data", "name": "Mother's Pride (Tigra, Sec 57)", "phone": "+91 96431 03500", "email": "info@motherspridepreschools.com", "city": "Sector 57, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900147, "category": "Schools Data", "name": "Eden Castle Preschool (Freedom Park)", "phone": "+91 81308 12027", "email": "", "city": "Sector 57, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900148, "category": "Schools Data", "name": "Shishuone (Sushant Lok 2)", "phone": "+91 99996 76960", "email": "", "city": "Sector 57, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900149, "category": "Schools Data", "name": "Kidzee Sector 57 (Mayfield Garden)", "phone": "+91 98915 35017", "email": "smiles@kidzeesector57gurugram.com", "city": "Sector 57, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900150, "category": "Schools Data", "name": "Mudd & Clay Preschool (Sushant Lok 2)", "phone": "+91 99102 33382", "email": "monalibanerjee77@gmail.com", "city": "Sector 57, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900151, "category": "Schools Data", "name": "FirstCry Intellitots (Sushant Lok 3)", "phone": "+91 98104 60556", "email": "", "city": "Sector 57, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900152, "category": "Schools Data", "name": "Maple Bear Canadian Preschool", "phone": "+91 83840 09745", "email": "sector57.ggn@maplebearsouthasia.com", "city": "Sector 57, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}, {"id": 900153, "category": "Schools Data", "name": "The Crayons School (Sushant Lok III)", "phone": "+91 96507 20780", "email": "", "city": "Sector 57, Gurugram", "notes": "Play School Data in Gurgaon (Drive Sheet)"}];
+      if (!Array.isArray(state.cloudRecords) || (state.cloudRecords.length === 0 && !state.cloudSeeded)) {
+        state.cloudRecords = DEFAULT_SCHOOL_CLOUD.slice();
+        state.cloudSeeded = true;
+      }
+      if (!Array.isArray(state.cloudCategories) || !state.cloudCategories.length) {
+        state.cloudCategories = ['Schools Data', 'Client Data', 'Company Data', 'Colleges Data'];
+      }
+      if (typeof state.ultronSkills !== 'string') state.ultronSkills = '- Hinglish mein crisp aur practical jawab do\n- Reminder, Quick Note aur Open App commands turant execute karo';
       let cloudSaveTimer = null;
       function setCloudBadge(txt, ok) {
-        const b = document.getElementById('cloudSyncBadge');
-        if (!b) return;
-        b.textContent = txt;
-        b.className = 'pill ' + (ok === true ? 'pill-ok' : (ok === false ? 'pill-err' : ''));
+        ['cloudSyncBadge', 'cdSyncBadge'].forEach((id) => {
+          const b = document.getElementById(id);
+          if (!b) return;
+          b.textContent = txt;
+          b.className = 'pill ' + (ok === true ? 'pill-ok' : (ok === false ? 'pill-err' : ''));
+        });
       }
       function scheduleCloudSave() {
         if (!getOwnerSecret()) return;
@@ -1674,6 +1803,11 @@
           if (bestVoice) u.voice = bestVoice;
           u.rate = targetLang === 'hi-IN' ? 0.96 : 1.0;
           u.pitch = 1.0;
+          u.onend = () => {
+            if (window.__ultronLoop && state.voiceOn) {
+              setTimeout(() => { try { startListening(); } catch (e) {} }, 450);
+            }
+          };
           window.speechSynthesis.speak(u);
         } catch (e) {}
       }
@@ -1688,8 +1822,11 @@
         syncMute();
       });
       document.getElementById('stopSpeakBtn').addEventListener('click', () => {
+        window.__ultronLoop = false;
+        const lb = document.getElementById('ultronLoopBtn');
+        if (lb) lb.innerHTML = '&#9889; Bolo Boss: OFF';
         if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-        showToast('Voice stopped.');
+        showToast('Voice & Bolo Boss stopped.');
       });
 
       function buildAstraContext() {
@@ -1711,7 +1848,9 @@
   * Today (${todayName}) JBDC batches: ${todayBatches.length ? todayBatches.join(', ') : 'None'}.
   * Tomorrow (${tmrwName}) JBDC batches: ${tmrwBatches.length ? tmrwBatches.join(', ') : 'None'}.
   * Active Tasks (${(state.tasks || []).length}): ${pendingTasks.length ? pendingTasks.join('; ') : 'None'}.
+  * Cloud Database Records: ${(state.cloudRecords || []).length} across ${(state.cloudCategories || []).join(', ')}.
   * Team Orders: ${(state.teamOrders || []).filter((o) => !o.done).length} pending | CRM Leads: ${(state.crm || []).length} | ${yr} Revenue: ₹${yrTotal.toLocaleString('en-IN')} / Target ₹${Number(state.yearTarget || 0).toLocaleString('en-IN')}.
+${state.ultronSkills ? '- Custom Boss Skills:\n' + state.ultronSkills : ''}
 - Write clearly without markdown asterisks (**) or hashtags so text-to-speech reads smoothly.`;
       }
 
@@ -1731,13 +1870,38 @@
         const cfg = LANG_CONFIG[state.voiceLang] || LANG_CONFIG['hi-IN'];
         let reply = '';
 
-        if (low.startsWith('add task:') || low.startsWith('remind me')) {
-          const title = text.replace(/^(add task:|remind me to|remind me)/i, '').trim() || 'Follow up with client';
-          state.tasks.unshift({ id: Date.now(), title, due: 'Today' });
+        const appMap = [
+          { keys: ['open whatsapp', 'whatsapp kholo', 'व्हाट्सएप खोलो'], name: 'WhatsApp', url: 'https://wa.me/' },
+          { keys: ['open youtube', 'youtube kholo', 'यूट्यूब खोलो'], name: 'YouTube', url: 'https://www.youtube.com' },
+          { keys: ['open instagram', 'instagram kholo', 'इंस्टाग्राम खोलो'], name: 'Instagram', url: 'https://www.instagram.com' },
+          { keys: ['open crm', 'crm kholo', 'jbdc crm'], name: 'JBDC CRM', view: 'jbdc-crm' },
+          { keys: ['open reports', 'reports kholo'], name: 'Reports', view: 'reports' },
+          { keys: ['open tasks', 'tasks kholo'], name: 'Tasks', view: 'tasks' },
+          { keys: ['open memory', 'memory kholo'], name: 'Memory', view: 'memory' },
+          { keys: ['open studio', 'studio kholo'], name: 'BrandLive Studio', view: 'brandlive' }
+        ];
+        const matchedApp = appMap.find((a) => a.keys.some((k) => low.includes(k)));
+        const isNoteCmd = /^(note:|save note|quick note|note save|note likho|नोट)/i.test(low) || low.includes('note save karo');
+        const isRemCmd = low.startsWith('add task:') || low.startsWith('remind me') || low.includes('reminder') || low.includes('yaad dilao') || low.includes('याद दिलाओ') || low.includes('रिमाइंडर');
+
+        if (matchedApp) {
+          if (matchedApp.url) window.open(matchedApp.url, '_blank', 'noopener');
+          else if (matchedApp.view && typeof switchView === 'function') switchView(matchedApp.view);
+          reply = `Done Boss! ${matchedApp.name} khol diya hai.`;
+        } else if (isNoteCmd) {
+          const noteTxt = text.replace(/^(note:|save note:?|quick note:?|note save karo:?|note likho:?|नोट:?)/i, '').trim() || text;
+          state.ultronNotes.unshift({ id: Date.now(), text: noteTxt, at: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) });
+          state.ultronNotes = state.ultronNotes.slice(0, 30);
+          renderUltronNotes();
+          reply = `Done Boss! Note save ho gaya: "${noteTxt}".`;
+        } else if (isRemCmd) {
+          const title = text.replace(/^(add task:|remind me to|remind me|reminder lagao:?|set reminder:?)/i, '').trim() || 'Follow up with client';
+          const remInfo = scheduleUltronReminder(title);
+          state.tasks.unshift({ id: Date.now(), title, due: remInfo.dueLabel });
           renderTasks();
-          reply = state.voiceLang === 'hi-IN'
-            ? `हो गया! मैंने टास्क जोड़ दिया है: "${title}"।`
-            : 'Done! Added task: "' + title + '".';
+          reply = remInfo.scheduled
+            ? `Done Boss! Reminder set ho gaya (${remInfo.dueLabel}): "${title}".`
+            : `Done Boss! Task add ho gaya: "${title}".`;
         } else if (low === 'give my brief' || low === 'my brief' || low === 'daily brief') {
           reply = state.voiceLang === 'hi-IN'
             ? `आपके पास अभी ${state.tasks.length} एक्टिव टास्क हैं। सबसे पहला काम है: ${state.tasks[0] ? state.tasks[0].title : 'कोई पेंडिंग टास्क नहीं'}।`
@@ -2658,6 +2822,10 @@ headers: buildApiHeaders(secret),
             try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {}
             renderChat(); renderTasks(); renderBatches(); renderTeamOrders();
             renderCrm(); renderReports(); renderBlQueue();
+            if (typeof renderCloudData === 'function') renderCloudData();
+            if (typeof renderUltronNotes === 'function') renderUltronNotes();
+            const skEl = document.getElementById('ultronSkillsInput');
+            if (skEl && typeof state.ultronSkills === 'string') skEl.value = state.ultronSkills;
             document.getElementById('memName').value = state.memory?.name || '';
             document.getElementById('memNiche').value = state.memory?.niche || '';
             document.getElementById('memPhone').value = state.memory?.phone || '';
@@ -2702,7 +2870,7 @@ headers: buildApiHeaders(secret),
         showToast('Cloud Sheet (.csv) downloaded!');
       });
 
-      ['updSecret', 'blOwnerSecret', 'cloudOwnerSecret'].forEach((id) => {
+      ['updSecret', 'blOwnerSecret', 'cloudOwnerSecret', 'cdSecretQuick'].forEach((id) => {
         const el = document.getElementById(id);
         if (!el) return;
         if (getOwnerSecret()) el.value = getOwnerSecret();
@@ -3290,7 +3458,340 @@ headers: buildApiHeaders(secret),
         resetRepForm(mVal);
       });
       renderReports();
+
+      // Ultron Quick Notes, Timed Reminders, Custom Skills & Continuous Bolo Boss
+      function playUltronChime() {
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = 'sine'; o.frequency.setValueAtTime(880, ctx.currentTime);
+          o.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.18);
+          g.gain.setValueAtTime(0.15, ctx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(); o.stop(ctx.currentTime + 0.46);
+        } catch (e) {}
+      }
+
+      function scheduleUltronReminder(rawText) {
+        try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {}
+        const low = String(rawText || '').toLowerCase();
+        let delayMs = 0;
+        let dueLabel = 'Today';
+        const minMatch = low.match(/(\d+)\s*(min|minute|minutes|मिनट)/i);
+        const hrMatch = low.match(/(\d+)\s*(hr|hour|hours|घंटे)/i);
+        const timeMatch = low.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm|baje|बजे)/i);
+        if (minMatch) {
+          const mins = Math.min(720, Math.max(1, parseInt(minMatch[1], 10)));
+          delayMs = mins * 60000;
+          dueLabel = `In ${mins} min`;
+        } else if (hrMatch) {
+          const hrs = Math.min(12, Math.max(1, parseInt(hrMatch[1], 10)));
+          delayMs = hrs * 3600000;
+          dueLabel = `In ${hrs} hr`;
+        } else if (timeMatch) {
+          let hh = parseInt(timeMatch[1], 10);
+          const mm = timeMatch[2] ? parseInt(timeMatch[2], 10) : 0;
+          const meridiem = (timeMatch[3] || '').toLowerCase();
+          if (meridiem === 'pm' && hh < 12) hh += 12;
+          else if (meridiem === 'am' && hh === 12) hh = 0;
+          else if ((meridiem === 'baje' || meridiem === 'बजे') && hh >= 1 && hh <= 11 && new Date().getHours() >= 12) hh += 12;
+          const target = new Date();
+          target.setHours(hh, mm, 0, 0);
+          if (target.getTime() <= Date.now()) target.setDate(target.getDate() + 1);
+          delayMs = target.getTime() - Date.now();
+          dueLabel = target.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+        }
+        if (delayMs > 0 && delayMs <= 86400000) {
+          setTimeout(() => {
+            playUltronChime();
+            showToast('⏰ Reminder: ' + rawText);
+            speak('Boss reminder: ' + rawText);
+            try {
+              if ('Notification' in window && Notification.permission === 'granted') {
+                new Notification('JBAI Astra Reminder', { body: rawText });
+              }
+            } catch (e) {}
+          }, delayMs);
+          return { scheduled: true, dueLabel };
+        }
+        return { scheduled: false, dueLabel };
+      }
+
+      function renderUltronNotes() {
+        const list = document.getElementById('ultronNotesList');
+        if (!list) return;
+        const notes = state.ultronNotes || [];
+        list.innerHTML = notes.length
+          ? notes.slice(0, 8).map((n) => `
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;padding:0.42rem 0.6rem;border-radius:10px;background:rgba(192,132,252,0.08);border:1px solid rgba(192,132,252,0.16);font-size:0.8rem;">
+                <div><span>${esc(n.text)}</span> <span style="color:var(--muted);font-size:0.72rem;">(${esc(n.at || '')})</span></div>
+                <button type="button" class="btn btn-outline" data-del-unote="${n.id}" style="padding:0.2rem 0.5rem;font-size:0.7rem;">Del</button>
+              </div>`).join('')
+          : '<div style="font-size:0.78rem;color:var(--muted);">No quick notes yet. Say or type "Note: ..." to save one.</div>';
+        list.querySelectorAll('[data-del-unote]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const id = Number(b.getAttribute('data-del-unote'));
+            state.ultronNotes = (state.ultronNotes || []).filter((n) => n.id !== id);
+            save();
+            renderUltronNotes();
+          });
+        });
+      }
+      renderUltronNotes();
+
+      const ultronLoopBtn = document.getElementById('ultronLoopBtn');
+      if (ultronLoopBtn) {
+        ultronLoopBtn.addEventListener('click', () => {
+          window.__ultronLoop = !window.__ultronLoop;
+          ultronLoopBtn.innerHTML = window.__ultronLoop ? '&#9889; Bolo Boss: ON' : '&#9889; Bolo Boss: OFF';
+          if (window.__ultronLoop) {
+            showToast('Ultron Bolo Boss Mode ON — Speak now!');
+            startListening();
+          } else {
+            showToast('Bolo Boss Mode OFF');
+          }
+        });
+      }
+      const qNoteBtn = document.getElementById('quickNoteBtn');
+      if (qNoteBtn) qNoteBtn.addEventListener('click', () => {
+        const inp = document.getElementById('chatInput');
+        inp.value = 'Note: '; inp.focus();
+      });
+      const qRemBtn = document.getElementById('quickRemBtn');
+      if (qRemBtn) qRemBtn.addEventListener('click', () => {
+        const inp = document.getElementById('chatInput');
+        inp.value = 'Remind me in 30 min to '; inp.focus();
+      });
+      const qWaBtn = document.getElementById('quickWaBtn');
+      if (qWaBtn) qWaBtn.addEventListener('click', () => handleQuery('open whatsapp'));
+
+      const skillsInp = document.getElementById('ultronSkillsInput');
+      const saveSkillsBtn = document.getElementById('saveSkillsBtn');
+      if (skillsInp) skillsInp.value = state.ultronSkills || '';
+      if (saveSkillsBtn) saveSkillsBtn.addEventListener('click', () => {
+        state.ultronSkills = clean(skillsInp.value, 1500);
+        save();
+        showToast('Ultron Custom Skills saved!');
+      });
+
+      // Cloud Database Directory (Dynamic Categories, Filter Chips, CRUD, CSV Import/Export)
+      let activeCloudFilter = 'ALL';
+      let editingCloudId = null;
+
+      function getAllCloudCategories() {
+        const set = new Set(Array.isArray(state.cloudCategories) && state.cloudCategories.length
+          ? state.cloudCategories
+          : ['Schools Data', 'Client Data', 'Company Data', 'Colleges Data']);
+        (state.cloudRecords || []).forEach((r) => { if (r.category) set.add(r.category); });
+        return Array.from(set);
+      }
+
+      function renderCloudCategorySelect() {
+        const sel = document.getElementById('cdCategory');
+        if (!sel) return;
+        const prev = sel.value;
+        const cats = getAllCloudCategories();
+        sel.innerHTML = cats.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+        if (prev && cats.includes(prev)) sel.value = prev;
+        else if (activeCloudFilter !== 'ALL' && cats.includes(activeCloudFilter)) sel.value = activeCloudFilter;
+      }
+
+      function renderCloudData() {
+        renderCloudCategorySelect();
+        const recs = Array.isArray(state.cloudRecords) ? state.cloudRecords : [];
+        const cats = getAllCloudCategories();
+        const totalEl = document.getElementById('cdTotalCount');
+        if (totalEl) totalEl.textContent = recs.length;
+
+        const chipsEl = document.getElementById('cloudFilterChips');
+        if (chipsEl) {
+          const chipBtn = (val, label, count) => {
+            const active = activeCloudFilter === val;
+            return `<button type="button" data-cd-filter="${esc(val)}" class="btn ${active ? 'btn-gold' : 'btn-outline'}" style="padding:0.32rem 0.7rem;font-size:0.76rem;">${esc(label)} (${count})</button>`;
+          };
+          let htmlChips = chipBtn('ALL', 'All', recs.length);
+          cats.forEach((c) => {
+            const cnt = recs.filter((r) => r.category === c).length;
+            htmlChips += chipBtn(c, c, cnt);
+          });
+          chipsEl.innerHTML = htmlChips;
+          chipsEl.querySelectorAll('[data-cd-filter]').forEach((b) => {
+            b.addEventListener('click', () => {
+              activeCloudFilter = b.getAttribute('data-cd-filter');
+              const sel = document.getElementById('cdCategory');
+              if (sel && activeCloudFilter !== 'ALL') sel.value = activeCloudFilter;
+              renderCloudData();
+            });
+          });
+        }
+
+        const q = (document.getElementById('cloudDataSearch')?.value || '').toLowerCase().trim();
+        const filtered = recs.filter((r) => {
+          if (activeCloudFilter !== 'ALL' && r.category !== activeCloudFilter) return false;
+          if (!q) return true;
+          return [r.name, r.phone, r.email, r.city, r.notes, r.category].some((v) => String(v || '').toLowerCase().includes(q));
+        });
+
+        const listEl = document.getElementById('cloudRecordsList');
+        if (!listEl) return;
+        listEl.innerHTML = filtered.length ? filtered.map((r) => `
+          <div style="padding:0.65rem 0.75rem;border-radius:12px;background:rgba(192,132,252,0.07);border:1px solid rgba(192,132,252,0.18);">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;flex-wrap:wrap;">
+              <div>
+                <span class="pill" style="font-size:0.68rem;padding:0.15rem 0.5rem;margin-bottom:0.25rem;">${esc(r.category)}</span>
+                <div style="font-weight:700;color:var(--gold-pale);font-size:0.92rem;">${esc(r.name)}</div>
+              </div>
+              <div style="display:flex;gap:0.35rem;">
+                <button type="button" class="btn btn-outline" data-cd-edit="${r.id}" style="padding:0.22rem 0.55rem;font-size:0.72rem;">Edit</button>
+                <button type="button" class="btn btn-outline" data-cd-del="${r.id}" style="padding:0.22rem 0.55rem;font-size:0.72rem;">Del</button>
+              </div>
+            </div>
+            <div style="font-size:0.79rem;color:var(--muted);margin-top:0.25rem;display:flex;gap:0.75rem;flex-wrap:wrap;">
+              ${r.phone ? `<span>&#128222; ${esc(r.phone)}</span>` : ''}
+              ${r.email ? `<span>&#9993;&#65039; ${esc(r.email)}</span>` : ''}
+              ${r.city ? `<span>&#128205; ${esc(r.city)}</span>` : ''}
+            </div>
+            ${r.notes ? `<div style="font-size:0.78rem;color:var(--text);margin-top:0.25rem;">${esc(r.notes)}</div>` : ''}
+          </div>`).join('') : '<div style="font-size:0.84rem;color:var(--muted);padding:0.6rem 0;">No records in this filter yet. Add one on the left or import CSV!</div>';
+
+        listEl.querySelectorAll('[data-cd-edit]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const id = Number(b.getAttribute('data-cd-edit'));
+            const rec = (state.cloudRecords || []).find((r) => r.id === id);
+            if (!rec) return;
+            editingCloudId = id;
+            document.getElementById('cdFormTitle').textContent = 'Edit Cloud Record';
+            document.getElementById('cdSaveBtn').textContent = 'Update Record';
+            document.getElementById('cdCancelEditBtn').style.display = 'inline-block';
+            document.getElementById('cdCategory').value = rec.category || 'Schools Data';
+            document.getElementById('cdNewCat').value = '';
+            document.getElementById('cdName').value = rec.name || '';
+            document.getElementById('cdPhone').value = rec.phone || '';
+            document.getElementById('cdEmail').value = rec.email || '';
+            document.getElementById('cdCity').value = rec.city || '';
+            document.getElementById('cdNotes').value = rec.notes || '';
+          });
+        });
+
+        listEl.querySelectorAll('[data-cd-del]').forEach((b) => {
+          b.addEventListener('click', () => {
+            const id = Number(b.getAttribute('data-cd-del'));
+            state.cloudRecords = (state.cloudRecords || []).filter((r) => r.id !== id);
+            save();
+            renderCloudData();
+            showToast('Record deleted & synced.');
+          });
+        });
+      }
+
+      const cdForm = document.getElementById('cloudRecForm');
+      if (cdForm) {
+        cdForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const customCat = clean(document.getElementById('cdNewCat').value, 60);
+          const category = customCat || document.getElementById('cdCategory').value || 'Schools Data';
+          if (customCat && !state.cloudCategories.includes(customCat)) {
+            state.cloudCategories.push(customCat);
+          }
+          const recObj = {
+            id: editingCloudId || Date.now(),
+            category,
+            name: clean(document.getElementById('cdName').value, 160),
+            phone: clean(document.getElementById('cdPhone').value, 60),
+            email: clean(document.getElementById('cdEmail').value, 120),
+            city: clean(document.getElementById('cdCity').value, 160),
+            notes: clean(document.getElementById('cdNotes').value, 300),
+            updatedAt: new Date().toISOString()
+          };
+          if (!recObj.name) return;
+          if (editingCloudId) {
+            state.cloudRecords = (state.cloudRecords || []).map((r) => (r.id === editingCloudId ? recObj : r));
+            editingCloudId = null;
+            document.getElementById('cdFormTitle').textContent = 'Add Cloud Record';
+            document.getElementById('cdSaveBtn').textContent = 'Save to Cloud';
+            document.getElementById('cdCancelEditBtn').style.display = 'none';
+            showToast('Record updated & synced!');
+          } else {
+            state.cloudRecords.unshift(recObj);
+            showToast('Saved to ' + category + '!');
+          }
+          activeCloudFilter = category;
+          cdForm.reset();
+          save();
+          renderCloudData();
+        });
+      }
+
+      const cdCancelBtn = document.getElementById('cdCancelEditBtn');
+      if (cdCancelBtn) cdCancelBtn.addEventListener('click', () => {
+        editingCloudId = null;
+        document.getElementById('cloudRecForm').reset();
+        document.getElementById('cdFormTitle').textContent = 'Add Cloud Record';
+        document.getElementById('cdSaveBtn').textContent = 'Save to Cloud';
+        cdCancelBtn.style.display = 'none';
+      });
+
+      const cdSearchInp = document.getElementById('cloudDataSearch');
+      if (cdSearchInp) cdSearchInp.addEventListener('input', renderCloudData);
+
+      const cdSyncNowBtn = document.getElementById('cdSyncNowBtn');
+      if (cdSyncNowBtn) cdSyncNowBtn.addEventListener('click', () => pushCloudState(false));
+      const cdPullNowBtn = document.getElementById('cdPullNowBtn');
+      if (cdPullNowBtn) cdPullNowBtn.addEventListener('click', () => pullCloudState(false));
+
+      const cdExportBtn = document.getElementById('cdExportCsvBtn');
+      if (cdExportBtn) cdExportBtn.addEventListener('click', () => {
+        const csvEsc = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+        const recs = (state.cloudRecords || []).filter((r) => activeCloudFilter === 'ALL' || r.category === activeCloudFilter);
+        const rows = [['Category', 'Name', 'Phone', 'Email', 'City', 'Notes']];
+        recs.forEach((r) => rows.push([r.category, r.name, r.phone, r.email, r.city, r.notes]));
+        const csv = '\uFEFF' + rows.map((r) => r.map(csvEsc).join(',')).join('\r\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'jbai-cloud-' + activeCloudFilter.toLowerCase().replace(/\s+/g, '-') + '.csv';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Exported ' + recs.length + ' records!');
+      });
+
+      const cdImportBtn = document.getElementById('cdImportCsvBtn');
+      const cdCsvInp = document.getElementById('cdCsvFileInput');
+      if (cdImportBtn && cdCsvInp) {
+        cdImportBtn.addEventListener('click', () => cdCsvInp.click());
+        cdCsvInp.addEventListener('change', (ev) => {
+          const file = ev.target.files && ev.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            const lines = String(reader.result || '').split(/\r?\n/).filter((l) => l.trim());
+            if (lines.length < 2) { showToast('CSV has no data rows.'); return; }
+            const targetCat = activeCloudFilter !== 'ALL' ? activeCloudFilter : (document.getElementById('cdCategory').value || 'Schools Data');
+            let added = 0;
+            for (let i = 1; i < lines.length; i++) {
+              const cols = lines[i].split(',').map((c) => c.replace(/^"|"$/g, '').trim());
+              if (!cols[0] && !cols[1]) continue;
+              const isCatCol = cols.length >= 5 && state.cloudCategories.includes(cols[0]);
+              const rec = isCatCol
+                ? { id: Date.now() + i, category: cols[0], name: clean(cols[1], 160), phone: clean(cols[2], 60), email: clean(cols[3], 120), city: clean(cols[4], 160), notes: clean(cols[5] || '', 300) }
+                : { id: Date.now() + i, category: targetCat, name: clean(cols[0], 160), phone: clean(cols[1] || '', 60), email: clean(cols[2] || '', 120), city: clean(cols[3] || '', 160), notes: clean(cols[4] || '', 300) };
+              if (rec.name) { state.cloudRecords.unshift(rec); added++; }
+            }
+            save();
+            renderCloudData();
+            showToast('Imported ' + added + ' records to ' + targetCat + '!');
+            cdCsvInp.value = '';
+          };
+          reader.readAsText(file);
+        });
+      }
+
+      renderCloudData();
     })();
   </script>
 </body>
 </html>
+```
