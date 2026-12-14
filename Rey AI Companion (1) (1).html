@@ -1,0 +1,1831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Rey • AI Companion (JBAI-ASTRA)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* =====================================================================
+       1. BASE RESET & FULL-SCREEN DARK STUDIO LAYOUT
+       ===================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #050811;
+      color: #f8fafc;
+      user-select: none;
+    }
+
+    /* =====================================================================
+       2. CENTER CHARACTER STAGE (#viewport-wrap)
+       ===================================================================== */
+    #viewport-wrap {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 46%, rgba(56, 189, 248, 0.24) 0%, rgba(245, 158, 11, 0.14) 30%, rgba(5, 8, 17, 0.98) 74%);
+      transition: filter 0.35s ease, background 0.35s ease;
+    }
+
+    #viewport-wrap.lights-dim {
+      filter: brightness(0.68) contrast(1.14);
+    }
+
+    /* Subtle Studio Grid Floor */
+    .studio-grid {
+      position: absolute;
+      bottom: 12%;
+      width: 160%;
+      height: 220px;
+      background-image:
+        linear-gradient(to right, rgba(56, 189, 248, 0.12) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.12) 1px, transparent 1px);
+      background-size: 36px 24px;
+      transform: perspective(360px) rotateX(68deg);
+      mask-image: radial-gradient(ellipse at center, black 25%, transparent 72%);
+      -webkit-mask-image: radial-gradient(ellipse at center, black 25%, transparent 72%);
+      pointer-events: none;
+    }
+
+    .rey-stage {
+      position: relative;
+      width: min(94vw, 430px);
+      height: min(64vh, 470px);
+      margin-top: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: pan-y;
+    }
+
+    .studio-glow {
+      position: absolute;
+      width: 280px;
+      height: 280px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(245, 158, 11, 0.32) 0%, rgba(56, 189, 248, 0.22) 46%, transparent 72%);
+      filter: blur(14px);
+      animation: auraPulse 3.2s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    .rey-svg {
+      width: 100%;
+      height: 100%;
+      max-height: 455px;
+      overflow: visible;
+      filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.78));
+      transform-origin: 50% 84%;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #rey-rig {
+      transform-origin: 200px 365px;
+      animation: reyIdleBreathe 3.2s ease-in-out infinite;
+    }
+
+    #rey-head-group {
+      transform-origin: 200px 158px;
+      transition: transform 0.22s ease;
+    }
+
+    #rey-left-arm {
+      transform-origin: 140px 190px;
+      transition: transform 0.2s ease;
+    }
+
+    #rey-right-arm {
+      transform-origin: 260px 190px;
+      transition: transform 0.2s ease;
+    }
+
+    #rey-aura-ring {
+      transform-origin: 200px 398px;
+      animation: ringSpin 11s linear infinite;
+    }
+
+    #rey-energy-orb {
+      opacity: 0;
+      transform-origin: 200px 245px;
+      transition: opacity 0.2s ease;
+    }
+
+    .eyelid-blink {
+      transform-origin: 200px 126px;
+      animation: eyeBlink 4.6s infinite;
+    }
+
+    @keyframes reyIdleBreathe {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-6px) scale(1.008); }
+    }
+
+    @keyframes auraPulse {
+      0%, 100% { transform: scale(0.95); opacity: 0.75; }
+      50% { transform: scale(1.14); opacity: 1; }
+    }
+
+    @keyframes ringSpin {
+      0% { transform: scaleY(0.32) rotate(0deg); }
+      100% { transform: scaleY(0.32) rotate(360deg); }
+    }
+
+    @keyframes eyeBlink {
+      0%, 92%, 100% { transform: scaleY(1); }
+      95% { transform: scaleY(0.08); }
+    }
+
+    /* =====================================================================
+       3. ALL 27 CHARACTER ANIMATIONS
+       ===================================================================== */
+    .rey-stage.anim-wave #rey-right-arm { animation: armWave 0.52s ease-in-out infinite alternate; }
+    @keyframes armWave { 0% { transform: rotate(-125deg); } 100% { transform: rotate(-162deg); } }
+
+    .rey-stage.anim-jump #rey-rig { animation: reyJump 0.62s ease-in-out infinite; }
+    @keyframes reyJump { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-48px); } }
+
+    .rey-stage.anim-dance #rey-rig,
+    .rey-stage.anim-bhangra #rey-rig,
+    .rey-stage.anim-cheer #rey-rig { animation: reyDance 0.48s ease-in-out infinite alternate; }
+    .rey-stage.anim-dance #rey-left-arm,
+    .rey-stage.anim-bhangra #rey-left-arm,
+    .rey-stage.anim-cheer #rey-left-arm { animation: danceArmL 0.44s ease-in-out infinite alternate; }
+    .rey-stage.anim-dance #rey-right-arm,
+    .rey-stage.anim-bhangra #rey-right-arm,
+    .rey-stage.anim-cheer #rey-right-arm { animation: danceArmR 0.44s ease-in-out infinite alternate; }
+    @keyframes reyDance { 0% { transform: translateY(0px) rotate(-4deg); } 100% { transform: translateY(-16px) rotate(4deg); } }
+    @keyframes danceArmL { 0% { transform: rotate(112deg); } 100% { transform: rotate(154deg); } }
+    @keyframes danceArmR { 0% { transform: rotate(-154deg); } 100% { transform: rotate(-112deg); } }
+
+    .rey-stage.anim-powerup #rey-rig { animation: powerShake 0.14s linear infinite; }
+    .rey-stage.anim-powerup #rey-left-arm { transform: rotate(48deg); }
+    .rey-stage.anim-powerup #rey-right-arm { transform: rotate(-48deg); }
+    .rey-stage.anim-powerup #rey-energy-orb { opacity: 1; animation: orbPulse 0.28s ease-in-out infinite alternate; }
+    @keyframes powerShake { 0% { transform: translate(-2px, -4px); } 50% { transform: translate(2px, -6px); } 100% { transform: translate(-1px, -3px); } }
+    @keyframes orbPulse { 0% { transform: scale(0.85); } 100% { transform: scale(1.28); } }
+
+    .rey-stage.anim-punch #rey-right-arm { animation: armPunch 0.34s ease-out infinite alternate; }
+    @keyframes armPunch { 0% { transform: rotate(-18deg) scale(1); } 100% { transform: rotate(-92deg) scale(1.16); } }
+
+    .rey-stage.anim-kick #rey-rig { animation: reyKick 0.46s ease-in-out infinite alternate; }
+    @keyframes reyKick { 0% { transform: rotate(0deg) translateY(0); } 100% { transform: rotate(-16deg) translateY(-18px); } }
+
+    .rey-stage.anim-fly #rey-rig,
+    .rey-stage.anim-meditation #rey-rig { animation: reyLevitate 1.7s ease-in-out infinite alternate; }
+    .rey-stage.anim-meditation #rey-left-arm { transform: rotate(42deg); }
+    .rey-stage.anim-meditation #rey-right-arm { transform: rotate(-42deg); }
+    @keyframes reyLevitate { 0% { transform: translateY(-18px); } 100% { transform: translateY(-42px); } }
+
+    .rey-stage.anim-salute #rey-right-arm { transform: rotate(-144deg); }
+    .rey-stage.anim-cool #rey-head-group { transform: rotate(-7deg) translateY(-2px); }
+    .rey-stage.anim-cool #rey-left-arm { transform: rotate(22deg); }
+    .rey-stage.anim-cool #rey-right-arm { transform: rotate(-22deg); }
+
+    .rey-stage.anim-laugh #rey-rig { animation: reyLaugh 0.24s ease-in-out infinite alternate; }
+    @keyframes reyLaugh { 0% { transform: translateY(0px) rotate(-2deg); } 100% { transform: translateY(-10px) rotate(2deg); } }
+
+    .rey-stage.anim-think #rey-right-arm { transform: rotate(-118deg); }
+    .rey-stage.anim-think #rey-head-group { transform: rotate(8deg); }
+
+    .rey-stage.anim-nod #rey-head-group,
+    .rey-stage.anim-bow #rey-head-group { animation: headNod 0.5s ease-in-out infinite alternate; }
+    @keyframes headNod { 0% { transform: translateY(0px) rotate(0deg); } 100% { transform: translateY(9px) rotate(7deg); } }
+
+    .rey-stage.anim-shake #rey-head-group { animation: headShake 0.35s ease-in-out infinite alternate; }
+    @keyframes headShake { 0% { transform: translateX(-7px) rotate(-6deg); } 100% { transform: translateX(7px) rotate(6deg); } }
+
+    .rey-stage.anim-victory #rey-left-arm,
+    .rey-stage.anim-flex #rey-left-arm { transform: rotate(138deg); }
+    .rey-stage.anim-victory #rey-right-arm,
+    .rey-stage.anim-flex #rey-right-arm { transform: rotate(-138deg); }
+
+    .rey-stage.anim-spin #rey-rig { animation: reySpin 0.85s ease-in-out infinite; }
+    @keyframes reySpin {
+      0% { transform: rotate(0deg) translateY(0); }
+      50% { transform: rotate(180deg) translateY(-24px); }
+      100% { transform: rotate(360deg) translateY(0); }
+    }
+
+    .rey-stage.anim-guard #rey-left-arm { transform: rotate(88deg); }
+    .rey-stage.anim-guard #rey-right-arm { transform: rotate(-88deg); }
+
+    .rey-stage.anim-dash #rey-rig { animation: reyDash 0.45s ease-in-out infinite alternate; }
+    @keyframes reyDash { 0% { transform: translateX(-18px) skewX(-6deg); } 100% { transform: translateX(18px) skewX(6deg); } }
+
+    .rey-stage.anim-clap #rey-left-arm { animation: clapL 0.28s ease-in-out infinite alternate; }
+    .rey-stage.anim-clap #rey-right-arm { animation: clapR 0.28s ease-in-out infinite alternate; }
+    @keyframes clapL { 0% { transform: rotate(45deg); } 100% { transform: rotate(74deg); } }
+    @keyframes clapR { 0% { transform: rotate(-45deg); } 100% { transform: rotate(-74deg); } }
+
+    .rey-stage.anim-lookleft #rey-head-group { transform: translateX(-10px) rotate(-9deg); }
+    .rey-stage.anim-lookright #rey-head-group { transform: translateX(10px) rotate(9deg); }
+
+    .rey-stage.anim-sleep #rey-head-group { transform: translateY(11px) rotate(12deg); }
+    .rey-stage.anim-sleep .eyelid-blink { animation: none; transform: scaleY(0.08); }
+
+    /* =====================================================================
+       4. TOP GLASSMORPHIC HUD BAR
+       ===================================================================== */
+    #top-hud {
+      position: fixed;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(96vw, 760px);
+      z-index: 20;
+      background: rgba(10, 15, 29, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 20px;
+      padding: 10px 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .hud-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .rey-badge-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #090d16;
+      font-weight: 800;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+    }
+
+    .brand-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .brand-title-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .brand-name {
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: 0.04em;
+      color: #f8fafc;
+    }
+
+    .state-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.18);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      text-transform: uppercase;
+    }
+
+    .state-pill.listening {
+      background: rgba(16, 185, 129, 0.2);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+
+    .state-pill.speaking {
+      background: rgba(56, 189, 248, 0.22);
+      color: #38bdf8;
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hud-chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hud-btn {
+      appearance: none;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: rgba(30, 41, 59, 0.72);
+      color: #e2e8f0;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.18s ease;
+    }
+
+    .hud-btn:hover, .hud-btn:active {
+      transform: translateY(-1px);
+      background: rgba(51, 65, 85, 0.9);
+    }
+
+    .hud-btn.active {
+      background: rgba(14, 116, 144, 0.45);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #e0f2fe;
+    }
+
+    .hud-btn.autotalk-on {
+      background: rgba(6, 95, 70, 0.55);
+      border-color: rgba(52, 211, 153, 0.55);
+      color: #d1fae5;
+    }
+
+    .hud-btn.cloud-ok {
+      background: rgba(6, 78, 59, 0.52);
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #a7f3d0;
+    }
+
+    .hud-btn.amber {
+      background: rgba(120, 53, 15, 0.55);
+      border-color: rgba(245, 158, 11, 0.5);
+      color: #fef3c7;
+    }
+
+    .lang-select {
+      appearance: none;
+      background: rgba(30, 41, 59, 0.85);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 10px;
+      max-width: 118px;
+      cursor: pointer;
+      outline: none;
+    }
+
+    /* =====================================================================
+       5. BOTTOM SPEECH BUBBLE, COMMAND DRAWER & INPUT DOCK
+       ===================================================================== */
+    #bottom-dock {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(96vw, 760px);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .speech-card {
+      background: rgba(10, 15, 29, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 18px;
+      padding: 10px 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+    }
+
+    .speech-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #38bdf8;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .speech-body {
+      font-size: 13px;
+      line-height: 1.45;
+      color: #f1f5f9;
+      max-height: 74px;
+      overflow-y: auto;
+      user-select: text;
+    }
+
+    /* 27 Animations Drawer */
+    #commands-drawer {
+      display: none;
+      background: rgba(10, 15, 29, 0.94);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 18px;
+      padding: 10px;
+      max-height: 210px;
+      overflow-y: auto;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72);
+    }
+
+    #commands-drawer.open {
+      display: block;
+    }
+
+    .commands-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+      gap: 6px;
+    }
+
+    .cmd-chip {
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(30, 41, 59, 0.75);
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 8px 8px;
+      border-radius: 12px;
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+
+    .cmd-chip:hover, .cmd-chip:active {
+      background: rgba(245, 158, 11, 0.28);
+      border-color: #f59e0b;
+      transform: scale(0.98);
+    }
+
+    /* Bottom Input Bar */
+    .input-bar {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(10, 15, 29, 0.88);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 18px;
+      padding: 7px 8px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    }
+
+    .cmd-toggle-btn {
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      background: rgba(120, 53, 15, 0.55);
+      color: #fde68a;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 9px 11px;
+      border-radius: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    #user-input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 13.5px;
+      padding: 6px 4px;
+    }
+
+    #user-input::placeholder {
+      color: #94a3b8;
+    }
+
+    .mic-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.85);
+      color: #f8fafc;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .mic-btn.recording {
+      background: rgba(16, 185, 129, 0.3);
+      border-color: #10b981;
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.45);
+    }
+
+    .send-btn {
+      border: none;
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #090d16;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 9px 15px;
+      border-radius: 12px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* =====================================================================
+       6. MODALS (HIDDEN BY DEFAULT) — KEYS & CLOUD + REY CHATBOT
+       ===================================================================== */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(10px);
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: min(96vw, 680px);
+      max-height: 88vh;
+      background: #0b1120;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 22px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+      user-select: text;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      padding-bottom: 10px;
+    }
+
+    .modal-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+
+    .close-modal-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(30, 41, 59, 0.8);
+      color: #f8fafc;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    .field-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #cbd5e1;
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .modal-input {
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 12px;
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 13px;
+      padding: 10px 12px;
+      outline: none;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Rey Chat Messages & Tables */
+    .chat-log {
+      flex: 1;
+      min-height: 220px;
+      max-height: 46vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 8px;
+      background: rgba(15, 23, 42, 0.65);
+      border-radius: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.15);
+    }
+
+    .chat-msg {
+      padding: 10px 12px;
+      border-radius: 14px;
+      font-size: 13px;
+      line-height: 1.48;
+      max-width: 92%;
+    }
+
+    .chat-msg.user {
+      align-self: flex-end;
+      background: rgba(245, 158, 11, 0.22);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fef3c7;
+    }
+
+    .chat-msg.rey {
+      align-self: flex-start;
+      background: rgba(30, 41, 59, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      color: #f1f5f9;
+      width: 100%;
+    }
+
+    .data-table-wrap {
+      overflow-x: auto;
+      margin-top: 8px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      text-align: left;
+    }
+
+    .data-table th, .data-table td {
+      padding: 7px 9px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .data-table th {
+      background: rgba(15, 23, 42, 0.95);
+      color: #38bdf8;
+      font-weight: 700;
+    }
+
+    @media print {
+      body * { visibility: hidden; }
+      #chat-modal, #chat-modal * { visibility: visible; }
+      #chat-modal { position: absolute; inset: 0; background: #fff; color: #000; }
+    }
+  </style>
+</head>
+<body>
+  <!-- =====================================================================
+       CENTER CHARACTER VIEWPORT (BLACK HAT + BLACK T-SHIRT + OPEN BLACK LEATHER JACKET)
+       ===================================================================== -->
+  <div id="viewport-wrap">
+    <div class="studio-grid"></div>
+    <div id="rey-stage" class="rey-stage">
+      <div class="studio-glow"></div>
+      <svg id="rey-svg" class="rey-svg" viewBox="0 0 400 445" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Rey in Black Hat, Black T-Shirt, and Open Black Leather Jacket">
+        <defs>
+          <radialGradient id="floorGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.48" />
+            <stop offset="65%" stop-color="#f59e0b" stop-opacity="0.2" />
+            <stop offset="100%" stop-color="#050811" stop-opacity="0" />
+          </radialGradient>
+          <!-- Glossy Black Leather Jacket Gradient -->
+          <linearGradient id="leatherGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#333b4d" />
+            <stop offset="32%" stop-color="#141822" />
+            <stop offset="75%" stop-color="#090b10" />
+            <stop offset="100%" stop-color="#1e2433" />
+          </linearGradient>
+          <!-- Matte-Satin Black T-Shirt Gradient -->
+          <linearGradient id="blackTeeGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#1f2430" />
+            <stop offset="55%" stop-color="#11141c" />
+            <stop offset="100%" stop-color="#080a0f" />
+          </linearGradient>
+          <!-- Stylish Black Hat Gradient -->
+          <linearGradient id="hatGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#2c3344" />
+            <stop offset="50%" stop-color="#10131b" />
+            <stop offset="100%" stop-color="#06070b" />
+          </linearGradient>
+          <linearGradient id="skinGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#ffd9b8" />
+            <stop offset="100%" stop-color="#f3b488" />
+          </linearGradient>
+          <radialGradient id="orbGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ffffff" />
+            <stop offset="40%" stop-color="#38bdf8" />
+            <stop offset="100%" stop-color="#f59e0b" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+
+        <!-- Studio Floor & Glowing Ring -->
+        <ellipse cx="200" cy="400" rx="148" ry="34" fill="url(#floorGlow)" />
+        <g id="rey-aura-ring">
+          <circle cx="200" cy="398" r="114" fill="none" stroke="#f59e0b" stroke-width="3" stroke-dasharray="18 10" opacity="0.88" />
+          <circle cx="200" cy="398" r="94" fill="none" stroke="#38bdf8" stroke-width="2" opacity="0.72" />
+        </g>
+
+        <!-- Rey Character Rig -->
+        <g id="rey-rig">
+          <!-- Dark Fitted Denim Jeans & Boots -->
+          <rect x="162" y="296" width="32" height="84" rx="14" fill="#111827" stroke="#334155" stroke-width="1.5" />
+          <rect x="206" y="296" width="32" height="84" rx="14" fill="#111827" stroke="#334155" stroke-width="1.5" />
+          <path d="M158 366 h38 v22 a8 8 0 0 1 -8 8 h-26 a6 6 0 0 1 -6 -6 z" fill="#090b10" stroke="#475569" stroke-width="1.5" />
+          <path d="M204 366 h38 v22 a8 8 0 0 1 -8 8 h-26 a6 6 0 0 1 -6 -6 z" fill="#090b10" stroke="#475569" stroke-width="1.5" />
+
+          <!-- Left Arm (Black Leather Jacket Sleeve + Silver Cuff Zipper + Hand) -->
+          <g id="rey-left-arm">
+            <rect x="114" y="184" width="34" height="92" rx="17" fill="url(#leatherGrad)" stroke="#475569" stroke-width="1.5" />
+            <line x1="123" y1="250" x2="123" y2="271" stroke="#cbd5e1" stroke-width="2.2" stroke-linecap="round" />
+            <circle cx="131" cy="285" r="13" fill="url(#skinGrad)" />
+          </g>
+
+          <!-- Right Arm (Black Leather Jacket Sleeve + Silver Cuff Zipper + Hand) -->
+          <g id="rey-right-arm">
+            <rect x="252" y="184" width="34" height="92" rx="17" fill="url(#leatherGrad)" stroke="#475569" stroke-width="1.5" />
+            <line x1="277" y1="250" x2="277" y2="271" stroke="#cbd5e1" stroke-width="2.2" stroke-linecap="round" />
+            <circle cx="269" cy="285" r="13" fill="url(#skinGrad)" />
+          </g>
+
+          <!-- Inner Fitted Black Crew-Neck T-Shirt (Kaali T-Shirt) -->
+          <path d="M154 182 Q200 174 246 182 L240 300 L160 300 Z" fill="url(#blackTeeGrad)" stroke="#272e3f" stroke-width="1.2" />
+          <!-- Neck & Black T-Shirt Crew Collar -->
+          <rect x="186" y="156" width="28" height="30" rx="10" fill="url(#skinGrad)" />
+          <path d="M179 180 Q200 199 221 180" fill="none" stroke="#334155" stroke-width="3.5" stroke-linecap="round" />
+
+          <!-- Open Black Leather Jacket Panels (Upar Se Khuli Black Leather Jacket) -->
+          <path d="M142 182 L180 180 L175 304 L147 302 Q139 242 142 182 Z" fill="url(#leatherGrad)" stroke="#475569" stroke-width="1.5" />
+          <path d="M258 182 L220 180 L225 304 L253 302 Q261 242 258 182 Z" fill="url(#leatherGrad)" stroke="#475569" stroke-width="1.5" />
+
+          <!-- Wide Leather Lapels & Metallic Silver Zipper Trim -->
+          <polygon points="180,180 158,197 174,226" fill="#232a38" stroke="#64748b" stroke-width="1.3" />
+          <polygon points="220,180 242,197 226,226" fill="#232a38" stroke="#64748b" stroke-width="1.3" />
+          <line x1="176" y1="226" x2="173" y2="298" stroke="#e2e8f0" stroke-width="2.5" stroke-dasharray="4 2" />
+          <line x1="224" y1="226" x2="227" y2="298" stroke="#e2e8f0" stroke-width="2.5" stroke-dasharray="4 2" />
+          <!-- Angled Chest Zipper & Snap Studs -->
+          <line x1="230" y1="214" x2="247" y2="210" stroke="#e2e8f0" stroke-width="2.2" stroke-linecap="round" />
+          <circle cx="163" cy="197" r="2.2" fill="#e2e8f0" />
+          <circle cx="237" cy="197" r="2.2" fill="#e2e8f0" />
+
+          <!-- Belt & Silver Buckle -->
+          <rect x="158" y="294" width="84" height="12" rx="4" fill="#090b10" stroke="#475569" stroke-width="1.2" />
+          <rect x="191" y="292" width="18" height="16" rx="3" fill="#e2e8f0" stroke="#64748b" stroke-width="1.5" />
+
+          <!-- Head, Neat Side Hair & Stylish Black Hat (Topi) -->
+          <g id="rey-head-group">
+            <!-- Neat Dark Hair Peeking Under Hat -->
+            <path d="M147 110 Q143 150 158 164 L242 164 Q257 150 253 110 Z" fill="#0b0f19" />
+
+            <!-- Anime Face -->
+            <path d="M156 102 Q156 156 200 166 Q244 156 244 102 Z" fill="url(#skinGrad)" stroke="#e2a074" stroke-width="1.2" />
+
+            <!-- Confident Eyebrows -->
+            <path d="M168 114 Q179 110 190 115" fill="none" stroke="#0f172a" stroke-width="3" stroke-linecap="round" />
+            <path d="M210 115 Q221 110 232 114" fill="none" stroke="#0f172a" stroke-width="3" stroke-linecap="round" />
+
+            <!-- Expressive Anime Eyes -->
+            <g class="eyelid-blink">
+              <ellipse cx="179" cy="126" rx="9.5" ry="8" fill="#ffffff" />
+              <circle cx="180" cy="126" r="5.5" fill="#0f172a" />
+              <circle cx="182" cy="124" r="2" fill="#38bdf8" />
+
+              <ellipse cx="221" cy="126" rx="9.5" ry="8" fill="#ffffff" />
+              <circle cx="220" cy="126" r="5.5" fill="#0f172a" />
+              <circle cx="222" cy="124" r="2" fill="#38bdf8" />
+            </g>
+
+            <!-- Nose & Real-Time Lip-Sync Mouth -->
+            <path d="M200 132 L198 140 L202 141" fill="none" stroke="#d98a5b" stroke-width="1.8" stroke-linecap="round" />
+            <ellipse id="rey-mouth" cx="200" cy="151" rx="9" ry="2.6" fill="#991b1b" stroke="#7f1d1d" stroke-width="1.2" />
+
+            <!-- Stylish Black Hat (Topi) with Ribbon Band & Silver Clasp -->
+            <path d="M149 96 L159 42 Q200 32 241 42 L251 96 Z" fill="url(#hatGrad)" stroke="#475569" stroke-width="1.5" />
+            <path d="M150 86 Q200 94 250 86 L251 96 Q200 104 149 96 Z" fill="#1e293b" />
+            <rect x="162" y="86" width="12" height="9" rx="2" fill="#e2e8f0" />
+            <ellipse cx="200" cy="98" rx="80" ry="15" fill="url(#hatGrad)" stroke="#64748b" stroke-width="1.6" />
+          </g>
+
+          <!-- Energy Orb (for Power-Up) -->
+          <circle id="rey-energy-orb" cx="200" cy="242" r="34" fill="url(#orbGrad)" />
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       TOP GLASSMORPHIC HUD BAR
+       ===================================================================== -->
+  <header id="top-hud">
+    <div class="hud-header-row">
+      <div class="brand-group">
+        <div class="rey-badge-icon">R</div>
+        <div class="brand-meta">
+          <div class="brand-title-line">
+            <span class="brand-name">REY</span>
+            <span id="rey-state-pill" class="state-pill">IDLE</span>
+          </div>
+          <span class="brand-sub">AI Companion • JBAI-ASTRA</span>
+        </div>
+      </div>
+      <button id="btn-camera" type="button" class="hud-btn">🎥 <span id="camera-label">Front</span></button>
+    </div>
+
+    <div class="hud-chips-row">
+      <button id="btn-lights" type="button" class="hud-btn active">💡 Lights</button>
+      <button id="btn-voice" type="button" class="hud-btn active">🔊 Voice</button>
+      <button id="btn-test-voice" type="button" class="hud-btn">🗣️ Test Voice</button>
+      <button id="btn-autotalk" type="button" class="hud-btn autotalk-on">🎙️ Auto-Talk: ON</button>
+
+      <select id="lang-select" class="lang-select" aria-label="Select Language">
+        <option value="hi-IN" selected>🇮🇳 Hindi</option>
+        <option value="en-IN">🇮🇳 English (IN)</option>
+        <option value="en-US">🇺🇸 English (US)</option>
+        <option value="pa-IN">🇮🇳 Punjabi</option>
+        <option value="mr-IN">🇮🇳 Marathi</option>
+        <option value="ta-IN">🇮🇳 Tamil</option>
+        <option value="te-IN">🇮🇳 Telugu</option>
+        <option value="bn-IN">🇮🇳 Bengali</option>
+        <option value="gu-IN">🇮🇳 Gujarati</option>
+        <option value="kn-IN">🇮🇳 Kannada</option>
+        <option value="ml-IN">🇮🇳 Malayalam</option>
+        <option value="ur-IN">🇮🇳 Urdu</option>
+        <option value="es-ES">🇪🇸 Spanish</option>
+        <option value="fr-FR">🇫🇷 French</option>
+        <option value="de-DE">🇩🇪 German</option>
+        <option value="ja-JP">🇯🇵 Japanese</option>
+        <option value="ko-KR">🇰🇷 Korean</option>
+        <option value="ar-SA">🇸🇦 Arabic</option>
+      </select>
+
+      <button id="btn-cloud-pill" type="button" class="hud-btn cloud-ok">☁️ Cloud: Syncing...</button>
+      <button id="btn-open-keys" type="button" class="hud-btn amber">🧠 Keys &amp; Cloud</button>
+      <button id="btn-open-chat" type="button" class="hud-btn amber">💬 Rey Chat</button>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       BOTTOM SPEECH BUBBLE, 27 COMMANDS DRAWER & INPUT BAR
+       ===================================================================== -->
+  <footer id="bottom-dock">
+    <div class="speech-card">
+      <div class="speech-meta">
+        <span id="speech-source">☁️ REY • JBAI-ASTRA</span>
+        <span id="voice-engine-label">Audio Ready</span>
+      </div>
+      <div id="speech-text" class="speech-body">
+        Namaste Guri! Main Rey hoon—nayi black topi, kaali T-shirt aur open black leather jacket mein taiyar! Screen par kahin bhi tap karein ya neeche bolein.
+      </div>
+    </div>
+
+    <div id="commands-drawer">
+      <div id="commands-grid" class="commands-grid"></div>
+    </div>
+
+    <div class="input-bar">
+      <button id="btn-commands" type="button" class="cmd-toggle-btn">☰ Commands (27)</button>
+      <input id="user-input" type="text" placeholder="Type or speak to Rey..." autocomplete="off" />
+      <button id="btn-mic" type="button" class="mic-btn" title="Voice Mic">🎤</button>
+      <button id="btn-send" type="button" class="send-btn">Send</button>
+    </div>
+  </footer>
+
+  <!-- =====================================================================
+       MODAL 1: KEYS & SUPABASE CLOUD BRAIN (HIDDEN BY DEFAULT)
+       ===================================================================== -->
+  <div id="keys-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span class="modal-title">🧠 Google AI &amp; Supabase Cloud Brain (jbai-astra)</span>
+        <button id="btn-close-keys" type="button" class="close-modal-btn">✕</button>
+      </div>
+
+      <div>
+        <label class="field-label" for="gemini-key-input">1. Gemini API Key (Optional — Live Google Search + AI Answers)</label>
+        <input id="gemini-key-input" type="password" class="modal-input" placeholder="Paste Gemini API Key (AIzaSy...) or leave empty" />
+      </div>
+
+      <div>
+        <label class="field-label" for="supa-url-input">2. Supabase Project URL (jbai-astra Connected)</label>
+        <input id="supa-url-input" type="text" class="modal-input" />
+      </div>
+
+      <div>
+        <label class="field-label" for="supa-key-input">3. Supabase Publishable Key</label>
+        <input id="supa-key-input" type="text" class="modal-input" />
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-save-keys" type="button" class="send-btn">Save &amp; Sync</button>
+        <button id="btn-test-gemini" type="button" class="hud-btn amber">⚡ Test Gemini AI</button>
+        <button id="btn-test-cloud" type="button" class="hud-btn cloud-ok">☁️ Test Cloud Sync</button>
+      </div>
+      <div id="gemini-diag-box" style="font-size:12px;color:#38bdf8;min-height:18px;"></div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 2: REY PERSONAL CHATBOT, CLOUD TABLES & PDF/CSV EXPORT
+       ===================================================================== -->
+  <div id="chat-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span class="modal-title">💬 Rey Personal Chatbot • Cloud Tables &amp; Export</span>
+        <button id="btn-close-chat" type="button" class="close-modal-btn">✕</button>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-load-memory" type="button" class="hud-btn cloud-ok">☁️ Cloud Memory</button>
+        <button id="btn-load-leads" type="button" class="hud-btn amber">📋 Cloud Leads</button>
+        <button id="btn-export-csv" type="button" class="hud-btn">📊 Export Excel/CSV</button>
+        <button id="btn-export-pdf" type="button" class="hud-btn">📄 Print / PDF</button>
+      </div>
+
+      <div id="chat-log" class="chat-log">
+        <div class="chat-msg rey">
+          <strong>Rey (JBAI-ASTRA):</strong> Aap mujhse koi bhi list maang sakte hain, <em>"Save this: ..."</em> bolkar cloud memory mein save kar sakte hain, ya <em>"Add lead Rahul 9876543210"</em> bolkar lead store kar sakte hain!
+        </div>
+      </div>
+
+      <div class="input-bar">
+        <input id="modal-chat-input" type="text" placeholder="Ask Rey, save memory, or request a table..." autocomplete="off" />
+        <button id="btn-modal-send" type="button" class="send-btn">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MAIN APPLICATION SCRIPT (SELF-CONTAINED, ZERO EXTERNAL DEPENDENCIES)
+       ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // ===================================================================
+      // 1. SUPABASE CLOUD BRAIN CONFIG (jbai-astra)
+      // ===================================================================
+      var DEFAULT_SUPA_URL = 'https://zuyalpyvoapixllgqsev.supabase.co';
+      var DEFAULT_SUPA_KEY = 'Sb_publishable_iE8l3OaRFWGoWlFeIU7jCQ_KALDcmLG';
+
+      function getConfig() {
+        return {
+          geminiKey: (localStorage.getItem('rey_gemini_key') || '').replace(/[\r\n\s]+/g, '').trim(),
+          supaUrl: (localStorage.getItem('rey_supa_url') || DEFAULT_SUPA_URL).replace(/\/rest\/v1\/?$/, '').replace(/\/$/, '').trim(),
+          supaKey: (localStorage.getItem('rey_supa_key') || DEFAULT_SUPA_KEY).trim()
+        };
+      }
+
+      var cloudPillEl = document.getElementById('btn-cloud-pill');
+      var latestTableRows = [];
+
+      function supaRequest(path, method, bodyObj) {
+        var cfg = getConfig();
+        var url = cfg.supaUrl + '/rest/v1/' + path;
+        var headers = {
+          'apikey': cfg.supaKey,
+          'Authorization': 'Bearer ' + cfg.supaKey,
+          'Content-Type': 'application/json',
+          'Prefer': 'return=representation'
+        };
+        var opts = { method: method || 'GET', headers: headers };
+        if (bodyObj) opts.body = JSON.stringify(bodyObj);
+        return fetch(url, opts).then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.json();
+        });
+      }
+
+      function syncCloudStatus() {
+        supaRequest('rey_memory?select=id,title,category&limit=5', 'GET')
+          .then(function (rows) {
+            if (cloudPillEl) cloudPillEl.textContent = '☁️ Cloud: Synced (' + rows.length + ')';
+          })
+          .catch(function () {
+            if (cloudPillEl) cloudPillEl.textContent = '☁️ Cloud: Ready';
+          });
+      }
+
+      // ===================================================================
+      // 2. UI REFERENCES & STATE HELPERS
+      // ===================================================================
+      var statePillEl = document.getElementById('rey-state-pill');
+      var speechTextEl = document.getElementById('speech-text');
+      var speechSourceEl = document.getElementById('speech-source');
+      var voiceEngineLabelEl = document.getElementById('voice-engine-label');
+      var langSelectEl = document.getElementById('lang-select');
+      var reyMouthEl = document.getElementById('rey-mouth');
+
+      function setReyState(state) {
+        if (!statePillEl) return;
+        statePillEl.textContent = state;
+        statePillEl.className = 'state-pill';
+        if (state === 'LISTENING') statePillEl.classList.add('listening');
+        if (state === 'SPEAKING') statePillEl.classList.add('speaking');
+      }
+
+      function setMouthOpen(amount) {
+        var clamped = Math.max(0, Math.min(1, amount || 0));
+        if (reyMouthEl) {
+          reyMouthEl.setAttribute('ry', (2.6 + clamped * 7.4).toFixed(2));
+        }
+      }
+
+      // ===================================================================
+      // 3. ZERO-KEY AUDIBLE VOICE ENGINE + WEB AUDIO FORMANT FALLBACK
+      // ===================================================================
+      var voiceEnabled = true;
+      var isSpeaking = false;
+      var lastSpokenText = '';
+      var lastSpeechEndedAt = 0;
+      var audioCtx = null;
+      var formantTimer = null;
+      var ttsKeepAlive = null;
+      var conversationHistory = [];
+          var AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass && !audioCtx) {
+            audioCtx = new AudioContextClass();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+        } catch (e) {}
+      }
+
+      function playChime() {
+        unlockAudioContext();
+        if (!audioCtx || !voiceEnabled) return;
+        try {
+          var now = audioCtx.currentTime;
+          var osc = audioCtx.createOscillator();
+          var gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(780, now + 0.12);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.17);
+        } catch (e) {}
+      }
+
+      function stopFormantFallback() {
+        if (formantTimer) {
+          clearInterval(formantTimer);
+          formantTimer = null;
+        }
+      }
+
+      function startFormantFallback(cleanText, onDone) {
+        stopFormantFallback();
+        unlockAudioContext();
+        if (voiceEngineLabelEl) voiceEngineLabelEl.textContent = '🔊 Synth Voice';
+        setReyState('SPEAKING');
+
+        var words = cleanText.split(/\s+/).filter(Boolean);
+        var totalBeats = Math.min(36, Math.max(6, words.length * 2));
+        var beat = 0;
+
+        formantTimer = setInterval(function () {
+          if (!voiceEnabled || beat >= totalBeats) {
+            stopFormantFallback();
+            isSpeaking = false;
+            setMouthOpen(0);
+            if (onDone) onDone();
+            return;
+          }
+          isSpeaking = true;
+          setMouthOpen(beat % 2 === 0 ? 0.88 : 0.3);
+
+          if (audioCtx && beat % 2 === 0) {
+            try {
+              var now = audioCtx.currentTime;
+              var osc = audioCtx.createOscillator();
+              var gain = audioCtx.createGain();
+              var baseFreq = 135 + ((beat * 19) % 45);
+              osc.type = 'sawtooth';
+              osc.frequency.setValueAtTime(baseFreq, now);
+              osc.frequency.linearRampToValueAtTime(baseFreq * 1.15, now + 0.08);
+              gain.gain.setValueAtTime(0.045, now);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+              osc.connect(gain);
+              gain.connect(audioCtx.destination);
+              osc.start(now);
+              osc.stop(now + 0.13);
+            } catch (e) {}
+          }
+          beat++;
+        }, 145);
+      }
+
+      function stopSpeaking() {
+        stopFormantFallback();
+        if (ttsKeepAlive) {
+          clearInterval(ttsKeepAlive);
+          ttsKeepAlive = null;
+        }
+        if ('speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (e) {}
+        }
+        isSpeaking = false;
+        setMouthOpen(0);
+      }
+
+      function pickBestMaleVoice(langCode) {
+        if (!('speechSynthesis' in window)) return null;
+        var voices = window.speechSynthesis.getVoices() || [];
+        if (!voices.length) return null;
+        var prefix = (langCode || 'hi-IN').split('-')[0].toLowerCase();
+        var matching = voices.filter(function (v) {
+          return v.lang && v.lang.toLowerCase().indexOf(prefix) === 0;
+        });
+        var pool = matching.length ? matching : voices;
+        var maleHint = pool.find(function (v) {
+          return /male|hemant|madhur|ravi|prabhat|david|mark|alex|daniel|google/i.test(v.name);
+        });
+        return maleHint || pool[0];
+      }
+
+      function speakText(text, sourceLabel) {
+        var clean = String(text || '').replace(/[*#`|>_]/g, ' ').replace(/\s+/g, ' ').trim();
+        if (speechTextEl) speechTextEl.textContent = clean;
+        if (speechSourceEl && sourceLabel) speechSourceEl.textContent = sourceLabel;
+
+        if (!voiceEnabled || !clean) {
+          isSpeaking = false;
+          setMouthOpen(0);
+          return;
+        }
+
+        stopSpeaking();
+        pauseRecognitionForSpeech();
+        isSpeaking = true;
+        setReyState('SPEAKING');
+
+        var selectedLang = langSelectEl ? langSelectEl.value : 'hi-IN';
+
+        if ('speechSynthesis' in window) {
+          try {
+            var utter = new SpeechSynthesisUtterance(clean);
+            utter.lang = selectedLang;
+            utter.pitch = 0.96;
+            utter.rate = 1.02;
+            var bestVoice = pickBestMaleVoice(selectedLang);
+            if (bestVoice) utter.voice = bestVoice;
+
+            var startedSystemTts = false;
+            var fallbackWatchdog = setTimeout(function () {
+              if (!startedSystemTts && isSpeaking) {
+                try { window.speechSynthesis.cancel(); } catch (e) {}
+                startFormantFallback(clean, resumeRecognitionAfterSpeech);
+              }
+            }, 680);
+
+            utter.onstart = function () {
+              startedSystemTts = true;
+              clearTimeout(fallbackWatchdog);
+              if (voiceEngineLabelEl) voiceEngineLabelEl.textContent = '🔊 System Voice';
+            };
+
+            utter.onboundary = function () {
+              setMouthOpen(0.85);
+              setTimeout(function () { setMouthOpen(0.25); }, 95);
+            };
+
+            utter.onend = function () {
+              clearTimeout(fallbackWatchdog);
+              if (ttsKeepAlive) { clearInterval(ttsKeepAlive); ttsKeepAlive = null; }
+              isSpeaking = false;
+              lastSpeechEndedAt = Date.now();
+              setMouthOpen(0);
+              resumeRecognitionAfterSpeech();
+            };
+
+            utter.onerror = function () {
+              clearTimeout(fallbackWatchdog);
+              if (ttsKeepAlive) { clearInterval(ttsKeepAlive); ttsKeepAlive = null; }
+              if (!startedSystemTts) {
+                startFormantFallback(clean, resumeRecognitionAfterSpeech);
+              } else {
+                isSpeaking = false;
+                lastSpeechEndedAt = Date.now();
+                setMouthOpen(0);
+                resumeRecognitionAfterSpeech();
+              }
+            };
+
+            lastSpokenText = clean.toLowerCase();
+            window.speechSynthesis.speak(utter);
+            ttsKeepAlive = setInterval(function () {
+              if ('speechSynthesis' in window && window.speechSynthesis.speaking) {
+                window.speechSynthesis.resume();
+                setMouthOpen((Math.sin(Date.now() * 0.025) + 1) * 0.42);
+              }
+            }, 250);
+            return;
+          } catch (e) {}
+        }
+
+        lastSpokenText = clean.toLowerCase();
+        startFormantFallback(clean, resumeRecognitionAfterSpeech);
+      }
+
+      // ===================================================================
+      // 4. HANDS-FREE AUTO-TALK DUPLEX CONVERSATION LOOP (ANTI-ECHO)
+      // ===================================================================
+      var autoTalkEnabled = true;
+      var recognition = null;
+      var isListening = false;
+      var userInteracted = false;
+
+      var btnMic = document.getElementById('btn-mic');
+      var btnAutoTalk = document.getElementById('btn-autotalk');
+
+      function isEchoOfReySpeech(transcript) {
+        var normIn = String(transcript || '').toLowerCase().replace(/[^\w\s\u0900-\u097F]/g, '').trim();
+        if (!normIn || normIn.length < 2) return true;
+        if (isSpeaking || (Date.now() - lastSpeechEndedAt < 650)) return true;
+        if (!lastSpokenText) return false;
+        var normOut = lastSpokenText.replace(/[^\w\s\u0900-\u097F]/g, '').trim();
+        if (normOut.indexOf(normIn) !== -1 && normIn.length >= 4) return true;
+        var inWords = normIn.split(/\s+/);
+        var outWords = normOut.split(/\s+/);
+        var overlap = inWords.filter(function (w) { return w.length > 2 && outWords.indexOf(w) !== -1; }).length;
+        return inWords.length > 0 && (overlap / inWords.length) >= 0.65;
+      }
+
+      function initSpeechRecognition() {
+        var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) return null;
+        var rec = new SpeechRec();
+        rec.continuous = false;
+        rec.interimResults = false;
+        rec.maxAlternatives = 1;
+
+        rec.onstart = function () {
+          if (isSpeaking) {
+            try { rec.abort(); } catch (e) {}
+            return;
+          }
+          isListening = true;
+          if (btnMic) btnMic.classList.add('recording');
+          setReyState('LISTENING');
+        };
+
+        rec.onresult = function (event) {
+          var transcript = '';
+          if (event.results && event.results[0] && event.results[0][0]) {
+            transcript = event.results[0][0].transcript.trim();
+          }
+          if (transcript && !isEchoOfReySpeech(transcript)) {
+            handleUserPrompt(transcript, false);
+          }
+        };
+
+        rec.onerror = function () {
+          isListening = false;
+          if (btnMic) btnMic.classList.remove('recording');
+        };
+
+        rec.onend = function () {
+          isListening = false;
+          if (btnMic) btnMic.classList.remove('recording');
+          if (autoTalkEnabled && !isSpeaking && userInteracted) {
+            setTimeout(startListeningSafe, 680);
+          } else if (!isSpeaking) {
+            setReyState('IDLE');
+          }
+        };
+
+        return rec;
+      }
+
+      function startListeningSafe() {
+        if (isListening || isSpeaking || (Date.now() - lastSpeechEndedAt < 650)) return;
+        if (!recognition) recognition = initSpeechRecognition();
+        if (!recognition) return;
+        try {
+          recognition.lang = langSelectEl ? langSelectEl.value : 'hi-IN';
+          recognition.start();
+        } catch (e) {}
+      }
+
+      function pauseRecognitionForSpeech() {
+        if (recognition && isListening) {
+          try { recognition.abort(); } catch (e) {}
+          isListening = false;
+          if (btnMic) btnMic.classList.remove('recording');
+        }
+      }
+
+      function resumeRecognitionAfterSpeech() {
+        lastSpeechEndedAt = Date.now();
+        if (autoTalkEnabled && userInteracted) {
+          setReyState('LISTENING');
+          setTimeout(startListeningSafe, 700);
+        } else {
+          setReyState('IDLE');
+        }
+      }
+
+      document.addEventListener('pointerdown', function firstTapUnlock() {
+        if (!userInteracted) {
+          userInteracted = true;
+          unlockAudioContext();
+          if (autoTalkEnabled && !isSpeaking) {
+            startListeningSafe();
+          }
+        }
+      }, { once: false });
+
+      // ===================================================================
+      // 5. 27 INTERACTIVE ANIMATIONS & STAGE CONTROLS
+      // ===================================================================
+      var COMMANDS_27 = [
+        { id: 'idle', label: '🧍 Idle', reply: 'Wapas idle pose mein aa gaya hoon.' },
+        { id: 'wave', label: '👋 Wave', reply: 'Hello Guri! Main taiyar hoon!' },
+        { id: 'dance', label: '💃 Dance', reply: 'Dance mode on! JBDC beats bajao!' },
+        { id: 'bhangra', label: '🥁 Bhangra', reply: 'Balle Balle! Chak de phatte!' },
+        { id: 'powerup', label: '⚡ Power Up', reply: 'Haaaa! Aura power maximum ho rahi hai!' },
+        { id: 'punch', label: '👊 Punch', reply: 'Lightning punch combo!' },
+        { id: 'kick', label: '🦵 Kick', reply: 'Dragon hurricane kick!' },
+        { id: 'jump', label: '⬆️ Jump', reply: 'Super jump! Energy level high hai!' },
+        { id: 'fly', label: '🚀 Fly', reply: 'Zero gravity levitation active!' },
+        { id: 'salute', label: '🫡 Salute', reply: 'Yes Boss! JBAI-ASTRA reporting!' },
+        { id: 'laugh', label: '😄 Laugh', reply: 'Haha! Yeh toh zabardast hai!' },
+        { id: 'think', label: '🤔 Think', reply: 'Hmm, main cloud brain mein check kar raha hoon...' },
+        { id: 'nod', label: '👍 Nod', reply: 'Bilkul sahi, samajh gaya!' },
+        { id: 'shake', label: '🙅 Shake Head', reply: 'Nahi, isko dobara check karte hain.' },
+        { id: 'bow', label: '🙇 Bow', reply: 'Namaste aur aadab!' },
+        { id: 'victory', label: '✌️ Victory', reply: 'Mission accomplished! Victory!' },
+        { id: 'flex', label: '💪 Flex', reply: 'Full power aur full focus!' },
+        { id: 'spin', label: '🌀 Spin', reply: '360 degree whirlwind spin!' },
+        { id: 'guard', label: '🛡️ Guard', reply: 'Defensive shield guard ready!' },
+        { id: 'dash', label: '🏃 Dash', reply: 'Super speed dash!' },
+        { id: 'clap', label: '👏 Clap', reply: 'Shabash! Bahut badhiya kaam!' },
+        { id: 'cheer', label: '🎉 Cheer', reply: 'Celebration time! Badhai ho!' },
+        { id: 'cool', label: '😎 Cool Pose', reply: 'Black hat aur leather jacket swag!' },
+        { id: 'lookleft', label: '👀 Look Left', reply: 'Left side scan complete.' },
+        { id: 'lookright', label: '👀 Look Right', reply: 'Right side scan complete.' },
+        { id: 'meditation', label: '🧘 Meditation', reply: 'Shanti aur deep focus mode...' },
+        { id: 'sleep', label: '😴 Sleep', reply: 'Power nap mode... bolte hi jag jaunga!' }
+      ];
+
+      var reyStageEl = document.getElementById('rey-stage');
+      var reySvgEl = document.getElementById('rey-svg');
+      var viewportWrapEl = document.getElementById('viewport-wrap');
+      var commandsDrawer = document.getElementById('commands-drawer');
+      var commandsGrid = document.getElementById('commands-grid');
+      var animResetTimer = null;
+
+      COMMANDS_27.forEach(function (cmd) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cmd-chip';
+        btn.textContent = cmd.label;
+        btn.addEventListener('click', function () {
+          triggerAction(cmd.id, cmd.reply, '⚡ ' + cmd.label);
+          commandsDrawer.classList.remove('open');
+        });
+        commandsGrid.appendChild(btn);
+      });
+
+      function triggerAction(animId, textReply, sourceTag) {
+        if (reyStageEl) {
+          reyStageEl.className = 'rey-stage';
+          void reyStageEl.offsetWidth;
+          if (animId && animId !== 'idle') {
+            reyStageEl.classList.add('anim-' + animId);
+          }
+        }
+        if (animResetTimer) clearTimeout(animResetTimer);
+        if (animId !== 'sleep' && animId !== 'meditation') {
+          animResetTimer = setTimeout(function () {
+            if (reyStageEl) reyStageEl.className = 'rey-stage';
+          }, 4200);
+        }
+        playChime();
+        if (textReply) speakText(textReply, sourceTag || '⚡ Action');
+      }
+
+      // ===================================================================
+      // 6. CLOUD COMMANDS, GEMINI SEARCH & REY CHATBOT
+      // ===================================================================
+      var chatLogEl = document.getElementById('chat-log');
+
+      function appendChatBubble(sender, htmlContent) {
+        if (!chatLogEl) return;
+        var div = document.createElement('div');
+        div.className = 'chat-msg ' + (sender === 'user' ? 'user' : 'rey');
+        div.innerHTML = htmlContent;
+        chatLogEl.appendChild(div);
+        chatLogEl.scrollTop = chatLogEl.scrollHeight;
+      }
+
+      function renderRowsAsTable(title, rows) {
+        latestTableRows = rows || [];
+        if (!rows || !rows.length) {
+          appendChatBubble('rey', '<strong>' + title + ':</strong> Abhi koi record nahi mila.');
+          return;
+        }
+        var keys = Object.keys(rows[0]).filter(function (k) { return k !== 'id'; });
+        var html = '<strong>' + title + ' (' + rows.length + '):</strong><div class="data-table-wrap"><table class="data-table"><thead><tr>';
+        keys.forEach(function (k) { html += '<th>' + k.toUpperCase() + '</th>'; });
+        html += '</tr></thead><tbody>';
+        rows.forEach(function (r) {
+          html += '<tr>';
+          keys.forEach(function (k) {
+            var val = typeof r[k] === 'object' ? JSON.stringify(r[k]) : (r[k] || '-');
+            html += '<td>' + String(val) + '</td>';
+          });
+          html += '</tr>';
+        });
+        html += '</tbody></table></div>';
+        appendChatBubble('rey', html);
+      }
+
+      function logChatToSupabase(sender, message) {
+        supaRequest('rey_chat_history', 'POST', {
+          session_id: 'default',
+          sender: sender,
+          message: message,
+          language: langSelectEl ? langSelectEl.value : 'hi-IN'
+        }).catch(function () {});
+      }
+
+      function handleUserPrompt(rawText, fromModal) {
+        var text = String(rawText || '').trim();
+        if (!text) return;
+        var lower = text.toLowerCase();
+
+        appendChatBubble('user', text);
+        logChatToSupabase('user', text);
+
+        // 1. Check Animation Keywords
+        var matchedCmd = COMMANDS_27.find(function (c) {
+          return lower === c.id || lower.indexOf(' ' + c.id) !== -1 || lower.indexOf(c.id + ' ') !== -1;
+        });
+        if (matchedCmd) {
+          triggerAction(matchedCmd.id, matchedCmd.reply, '⚡ ' + matchedCmd.label);
+          appendChatBubble('rey', matchedCmd.reply);
+          return;
+        }
+
+        // 2. Save to Cloud Memory ("Save this: ..." / "Yaad rakho ...")
+        if (/^(save this|yaad rakho|remember this|note this)[:\s-]+/i.test(text)) {
+          var noteBody = text.replace(/^(save this|yaad rakho|remember this|note this)[:\s-]+/i, '').trim();
+          supaRequest('rey_memory', 'POST', {
+            category: 'voice_note',
+            title: noteBody.slice(0, 48),
+            content: { note: noteBody, saved_at: new Date().toISOString() },
+            tags: ['voice', 'jbdc']
+          }).then(function () {
+            var okMsg = 'Saved! Maine isko aapke jbai-astra Supabase Cloud Memory mein surakshit save kar diya hai.';
+            appendChatBubble('rey', okMsg);
+            logChatToSupabase('rey', okMsg);
+            speakText(okMsg, '☁️ Saved to Cloud');
+            syncCloudStatus();
+          }).catch(function () {
+            var errMsg = 'Cloud save mein network issue aaya, kripya internet check karein.';
+            appendChatBubble('rey', errMsg);
+            speakText(errMsg, '☁️ Cloud Notice');
+          });
+          return;
+        }
+
+        // 3. Add Lead ("Add lead Rahul 9876543210 ...")
+        // 5. Multi-Model Gemini Live AI (2.5-flash -> 2.0-flash -> 1.5-flash)
+        var cfg = getConfig();
+        if (cfg.geminiKey) {
+          setReyState('THINKING');
+          conversationHistory.push({ role: 'user', parts: [{ text: text }] });
+          if (conversationHistory.length > 8) {
+            conversationHistory = conversationHistory.slice(conversationHistory.length - 8);
+          }
+
+          var systemGuide = 'You are Rey, a sharp, loyal, natural-speaking AI personal assistant for Guri (founder of Jhankar Beat Dance Company JBDC in Gurugram and JBAI Digital). Answer the user directly and uniquely in their language (Hindi/Hinglish/English/Punjabi etc.). Never repeat generic filler like "Main samajh gaya". Keep spoken replies clear, warm, and under 3 sentences unless a list is requested.';
+
+          var attempts = [
+            { model: 'gemini-2.5-flash', useSearch: true },
+            { model: 'gemini-2.5-flash', useSearch: false },
+            { model: 'gemini-2.0-flash', useSearch: false },
+            { model: 'gemini-1.5-flash', useSearch: false }
+          ];
+
+          function tryGeminiAttempt(idx) {
+            if (idx >= attempts.length) {
+              return Promise.reject(new Error('All Gemini models failed. Please verify your API key in Keys & Cloud.'));
+            }
+            var attempt = attempts[idx];
+            var bodyPayload = {
+              systemInstruction: { parts: [{ text: systemGuide }] },
+              contents: conversationHistory
+            };
+            if (attempt.useSearch) {
+              bodyPayload.tools = [{ google_search: {} }];
+            }
+            return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + attempt.model + ':generateContent?key=' + encodeURIComponent(cfg.geminiKey), {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(bodyPayload)
+            })
+              .then(function (r) {
+                return r.json().then(function (data) {
+                  if (!r.ok || data.error) {
+                    throw new Error((data && data.error && data.error.message) || ('HTTP ' + r.status));
+                  }
+                  var cand = data && data.candidates && data.candidates[0];
+                  var parts = cand && cand.content && cand.content.parts;
+                  var replyText = parts ? parts.map(function (p) { return p.text || ''; }).join(' ').trim() : '';
+                  if (!replyText) throw new Error('Empty response from ' + attempt.model);
+                  return { text: replyText, model: attempt.model };
+                });
+              })
+              .catch(function (err) {
+                if (idx + 1 < attempts.length) {
+                  return tryGeminiAttempt(idx + 1);
+                }
+                throw err;
+              });
+          }
+
+          tryGeminiAttempt(0)
+            .then(function (resObj) {
+              conversationHistory.push({ role: 'model', parts: [{ text: resObj.text }] });
+              appendChatBubble('rey', resObj.text);
+              logChatToSupabase('rey', resObj.text);
+              speakText(resObj.text, '🧠 ' + resObj.model);
+            })
+            .catch(function (err) {
+              var errExplain = 'Gemini API notice: ' + err.message + '. Keys & Cloud mein jaakar "Test Gemini AI" se key check karein.';
+              appendChatBubble('rey', errExplain);
+              speakText(errExplain, '⚠️ Gemini Key Notice');
+            });
+          return;
+        }
+
+        // 6. Instant Built-in Smart Companion Reply (When No Gemini Key Set)
+        var smartReply = 'Guri, aapne kaha: "' + text + '". Isko cloud mein save karne ke liye "Save this: ' + text + '" bolein, ya Keys & Cloud mein Gemini API key daal kar AI chat chalu karein.';
+        appendChatBubble('rey', smartReply);
+        logChatToSupabase('rey', smartReply);
+        triggerAction('nod', smartReply, '⚡ REY');
+      }
+
+      // ===================================================================
+      // 7. EVENT LISTENERS FOR ALL BUTTONS & MODALS
+      // ===================================================================
+      var cameraViews = [
+        { name: 'Front', transform: 'scale(1) translateY(0px)' },
+        { name: 'Close-Up', transform: 'scale(1.36) translateY(42px)' },
+        { name: 'Hero Tilt', transform: 'scale(1.1) rotate(-3deg)' }
+      ];
+      var cameraIdx = 0;
+      document.getElementById('btn-camera').addEventListener('click', function () {
+        cameraIdx = (cameraIdx + 1) % cameraViews.length;
+        reySvgEl.style.transform = cameraViews[cameraIdx].transform;
+        document.getElementById('camera-label').textContent = cameraViews[cameraIdx].name;
+      });
+
+      var lightsOn = true;
+      document.getElementById('btn-lights').addEventListener('click', function () {
+        lightsOn = !lightsOn;
+        this.classList.toggle('active', lightsOn);
+        viewportWrapEl.classList.toggle('lights-dim', !lightsOn);
+      });
+
+      document.getElementById('btn-voice').addEventListener('click', function () {
+        voiceEnabled = !voiceEnabled;
+        this.classList.toggle('active', voiceEnabled);
+        this.textContent = voiceEnabled ? '🔊 Voice' : '🔇 Muted';
+        if (!voiceEnabled) stopSpeaking();
+      });
+
+      document.getElementById('btn-test-voice').addEventListener('click', function () {
+        userInteracted = true;
+        unlockAudioContext();
+        triggerAction('cool', 'Namaste Guri! Black topi, kaali T-shirt aur open black leather jacket ke saath meri awaaz bilkul clear aa rahi hai!', '🗣️ Voice Test');
+      });
+
+      btnAutoTalk.addEventListener('click', function () {
+        userInteracted = true;
+        unlockAudioContext();
+        autoTalkEnabled = !autoTalkEnabled;
+        btnAutoTalk.classList.toggle('autotalk-on', autoTalkEnabled);
+        btnAutoTalk.textContent = autoTalkEnabled ? '🎙️ Auto-Talk: ON' : '🎙️ Auto-Talk: OFF';
+        if (autoTalkEnabled) {
+          startListeningSafe();
+        } else {
+          pauseRecognitionForSpeech();
+          setReyState('IDLE');
+        }
+      });
+
+      document.getElementById('btn-commands').addEventListener('click', function () {
+        commandsDrawer.classList.toggle('open');
+      });
+
+      var userInputEl = document.getElementById('user-input');
+      document.getElementById('btn-send').addEventListener('click', function () {
+        userInteracted = true;
+        unlockAudioContext();
+        var val = userInputEl.value;
+        userInputEl.value = '';
+        handleUserPrompt(val, false);
+      });
+
+      userInputEl.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          document.getElementById('btn-send').click();
+        }
+      });
+
+      btnMic.addEventListener('click', function () {
+        userInteracted = true;
+        unlockAudioContext();
+        if (isListening) {
+          pauseRecognitionForSpeech();
+          setReyState('IDLE');
+        } else {
+          startListeningSafe();
+        }
+      });
+
+      // Keys & Cloud Modal Controls
+      var keysModal = document.getElementById('keys-modal');
+      document.getElementById('btn-open-keys').addEventListener('click', function () {
+        var cfg = getConfig();
+        document.getElementById('gemini-key-input').value = cfg.geminiKey;
+        document.getElementById('supa-url-input').value = cfg.supaUrl;
+        document.getElementById('supa-key-input').value = cfg.supaKey;
+        keysModal.classList.add('open');
+      });
+      document.getElementById('btn-close-keys').addEventListener('click', function () {
+        keysModal.classList.remove('open');
+      });
+      document.getElementById('btn-save-keys').addEventListener('click', function () {
+        var cleanGemini = document.getElementById('gemini-key-input').value.replace(/[\r\n\s]+/g, '').trim();
+        localStorage.setItem('rey_gemini_key', cleanGemini);
+        localStorage.setItem('rey_supa_url', document.getElementById('supa-url-input').value.trim() || DEFAULT_SUPA_URL);
+        localStorage.setItem('rey_supa_key', document.getElementById('supa-key-input').value.trim() || DEFAULT_SUPA_KEY);
+        keysModal.classList.remove('open');
+        syncCloudStatus();
+        speakText('Keys aur Supabase Cloud settings save ho gayi hain!', '☁️ Settings Saved');
+      });
+      document.getElementById('btn-test-gemini').addEventListener('click', function () {
+        var diagBox = document.getElementById('gemini-diag-box');
+        var testKey = document.getElementById('gemini-key-input').value.replace(/[\r\n\s]+/g, '').trim();
+        if (!testKey) {
+          diagBox.textContent = '⚠️ Pehle upar Gemini API Key (AIzaSy...) paste karein.';
+          return;
+        }
+        localStorage.setItem('rey_gemini_key', testKey);
+        diagBox.textContent = '⏳ Testing Gemini AI connection...';
+        fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(testKey), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: 'Say hello to Guri in 1 short energetic Hindi sentence.' }] }] })
+        })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, status: r.status, data: d }; }); })
+          .then(function (res) {
+            if (res.ok && res.data && res.data.candidates && res.data.candidates[0]) {
+              var msg = res.data.candidates[0].content.parts[0].text;
+              diagBox.textContent = '✅ Connected (gemini-2.5-flash): ' + msg;
+              speakText(msg, '✅ Gemini Connected');
+            } else {
+              var errMsg = (res.data && res.data.error && res.data.error.message) || ('HTTP ' + res.status);
+              diagBox.textContent = '❌ Gemini Error: ' + errMsg;
+            }
+          })
+          .catch(function (e) {
+            diagBox.textContent = '❌ Network Error: ' + e.message;
+          });
+      });
+      document.getElementById('btn-test-cloud').addEventListener('click', function () {
+        syncCloudStatus();
+        speakText('Supabase jbai-astra cloud connection test ho raha hai.', '☁️ Cloud Test');
+      });
+
+      // Rey Chat Modal Controls
+      var chatModal = document.getElementById('chat-modal');
+      document.getElementById('btn-open-chat').addEventListener('click', function () {
+        chatModal.classList.add('open');
+      });
+      document.getElementById('btn-close-chat').addEventListener('click', function () {
+        chatModal.classList.remove('open');
+      });
+      document.getElementById('btn-modal-send').addEventListener('click', function () {
+        var inp = document.getElementById('modal-chat-input');
+        var val = inp.value;
+        inp.value = '';
+        handleUserPrompt(val, true);
+      });
+      document.getElementById('modal-chat-input').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          document.getElementById('btn-modal-send').click();
+        }
+      });
+
+      document.getElementById('btn-load-memory').addEventListener('click', function () {
+        handleUserPrompt('cloud memory', true);
+      });
+      document.getElementById('btn-load-leads').addEventListener('click', function () {
+        handleUserPrompt('show leads', true);
+      });
+
+      document.getElementById('btn-export-csv').addEventListener('click', function () {
+        if (!latestTableRows.length) {
+          speakText('Export karne ke liye pehle Cloud Memory ya Cloud Leads table kholein.', '📊 Export');
+          return;
+        }
+        var headers = Object.keys(latestTableRows[0]);
+        var csv = [headers.join(',')].concat(latestTableRows.map(function (row) {
+          return headers.map(function (h) {
+            var v = typeof row[h] === 'object' ? JSON.stringify(row[h]) : (row[h] || '');
+            return '"' + String(v).replace(/"/g, '""') + '"';
+          }).join(',');
+        })).join('\n');
+        var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        var link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'rey_jbai_astra_export.csv';
+        link.click();
+      });
+
+      document.getElementById('btn-export-pdf').addEventListener('click', function () {
+        window.print();
+      });
+
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.onvoiceschanged = function () {
+          window.speechSynthesis.getVoices();
+        };
+      }
+
+      // Initialize Cloud Sync on Load
+      syncCloudStatus();
+    })();
+  </script>
+</body>
+</html>
