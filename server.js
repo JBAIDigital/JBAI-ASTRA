@@ -449,5 +449,8 @@ app.post('/api/ray-voice', chatLimiter, async (req, res) => {
   }
 });
 
+const { registerTtsRoute } = require('./server-tts-route');
+registerTtsRoute(app, { verifyOwner, verifyGuard });
+
 const port = process.env.PORT || 3000;
 app.listen(port, () => console.log('JBAI Astra + BrandLive Auto-Post running on port ' + port));
