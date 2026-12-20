@@ -1,4 +1,3 @@
-```javascript
 /**
  * JBAI Astra — Dual Human Voice TTS Route (/api/tts) for server.js
  * Supports BOTH:
@@ -46,7 +45,7 @@ function pcmToWavBuffer(pcmBuf, sampleRate = 24000, numChannels = 1, bitsPerSamp
 
 async function synthesizeGeminiTts(text, voiceName) {
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return null;
+  if (!apiKey) return { errorReason: 'missing_gemini_key' };
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 22000);
@@ -57,7 +56,7 @@ async function synthesizeGeminiTts(text, voiceName) {
       headers: { 'Content-Type': 'application/json' },
       signal: controller.signal,
       body: JSON.stringify({
-        contents: [{ parts: [{ text: `Speak naturally in Indian Hindi/Hinglish accent with warm human emotion: ${text}` }] }],
+        contents: [{ parts: [{ text: String(text || '').trim() }] }],
         generationConfig: {
           responseModalities: ['AUDIO'],
           speechConfig: {
@@ -68,10 +67,10 @@ async function synthesizeGeminiTts(text, voiceName) {
         }
       })
     });
-    if (!res.ok) return null;
+    if (!res.ok) return { errorReason: `gemini_http_${res.status}` };
     const data = await res.json();
     const part = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
-    if (!part?.data) return null;
+    if (!part?.data) return { errorReason: 'gemini_empty_audio' };
     const raw = Buffer.from(part.data, 'base64');
     // Gemini returns raw 24kHz 16-bit PCM unless mimeType already says wav/mp3
     if (String(part.mimeType || '').includes('wav') || String(part.mimeType || '').includes('mpeg')) {
@@ -122,18 +121,28 @@ function registerTtsRoute(app, { verifyOwner, verifyGuard } = {}) {
       const profile = VOICE_MAP[memberId] || VOICE_MAP.ashu;
 
       let result = null;
+      let reason = null;
       if (preferred === 'gemini') {
-        result = await synthesizeGeminiTts(text, profile.gemini);
+        const g = await synthesizeGeminiTts(text, profile.gemini);
+        if (g && g.buffer) result = g;
+        else reason = (g && g.errorReason) || 'gemini_failed';
       } else if (preferred === 'edge') {
         result = await synthesizeEdgeTts(text, profile.edge);
+        if (!result) reason = 'edge_unavailable';
       } else {
         // AUTO: Try Gemini Human TTS first -> Free Edge Neural Hindi fallback
-        result = await synthesizeGeminiTts(text, profile.gemini);
-        if (!result) result = await synthesizeEdgeTts(text, profile.edge);
+        const g = await synthesizeGeminiTts(text, profile.gemini);
+        if (g && g.buffer) {
+          result = g;
+        } else {
+          reason = (g && g.errorReason) || 'gemini_failed';
+          result = await synthesizeEdgeTts(text, profile.edge);
+        }
       }
 
+      res.set('Cache-Control', 'no-store');
       if (!result) {
-        return res.json({ fallback: true, provider: 'browser', memberId, gender: profile.gender });
+        return res.json({ fallback: true, provider: 'browser', reason: reason || 'no_tts_provider', memberId, gender: profile.gender });
       }
 
       return res.json({
@@ -151,4 +160,3 @@ function registerTtsRoute(app, { verifyOwner, verifyGuard } = {}) {
 }
 
 module.exports = { registerTtsRoute, VOICE_MAP };
-```
